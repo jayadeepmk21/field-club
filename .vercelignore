@@ -1,0 +1,12 @@
+node_modules/
+dist/
+work/
+outputs/
+coverage/
+docs/
+tests/
+*.cmd
+*.log
+.env
+.env.*
+!.env.example

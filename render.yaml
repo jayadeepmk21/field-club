@@ -1,0 +1,14 @@
+# Optional backend deployment. Configure CLIENT_ORIGINS with the exact Vercel frontend URL.
+# One instance owns all in-memory rooms. Free services can sleep when idle.
+services:
+  - type: web
+    name: field-club-server
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    region: singapore
+    numInstances: 1
+    healthCheckPath: /api/health
+    envVars:
+      - key: CLIENT_ORIGINS
+        sync: false

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f2f0e8" />
+  <meta name="description" content="A little friendly competition, out in the open. Field Club is a live multiplayer horse racing game powered by your typing." />
+  <title>Field Club — The typing derby.</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+</head>
+<body data-screen="home">
+  <canvas id="world" aria-label="3D countryside horse racing course"></canvas>
+  <div class="vignette"></div>
+  <div id="app">
+    <header class="topbar">
+      <button id="brand" class="brand" aria-label="Field Club home"><svg class="brand-mark" viewBox="0 0 40 44" fill="none" aria-hidden="true"><path d="M10 36C3 25 4 8 13 5M30 36C37 25 36 8 27 5M13 5V12C8 20 11 30 15 33H25C29 30 32 20 27 12V5" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 16H12M7 23H11M10 30H14M28 16H32M29 23H33M26 30H30" stroke="currentColor" stroke-width="2"/></svg><span>FIELD<span class="brand-divider">/</span>CLUB<small>THE TYPING DERBY</small></span></button>
+      <nav class="main-nav" aria-label="Game navigation"><span class="nav-link active">The paddock</span><button class="nav-link" id="how-button">How to play <i data-lucide="arrow-up-right"></i></button></nav>
+      <div class="top-actions"><span class="connection"><i id="connection-dot"></i><span id="connection-text">Connecting</span><small id="ping"></small></span><button class="icon-button" id="sound-button" aria-label="Enable sound" title="Toggle sound"><i data-lucide="volume-x"></i></button><button class="icon-button" id="settings-button" aria-label="Settings" title="Settings"><i data-lucide="sliders-horizontal"></i></button></div>
+    </header>
+
+    <main id="home" class="home-screen">
+      <section class="hero">
+        <div class="eyebrow"><span class="fine-line"></span> A FRESH TAKE ON RACE DAY</div>
+        <h1>Fast hands.<br /><em>Open fields.</em></h1>
+        <p>A countryside derby, powered by your words.<br class="desktop-break" /> Race friends or a lively field of AI rivals.<br class="desktop-break" /> Find your stride. Make every keystroke count.</p>
+        <section class="entry-form" aria-label="Enter a race">
+          <label class="name-label" for="player-name">YOUR RIDER NAME</label>
+          <div class="entry-name"><input id="player-name" placeholder="What should we call you?" maxlength="18" value="Rider" autocomplete="nickname" /><i data-lucide="arrow-up-right"></i></div>
+          <button id="matchmake" class="primary-button"><span>Find a race</span><i data-lucide="arrow-right"></i></button>
+          <div class="play-options"><button id="create-room">Host friends <i data-lucide="plus"></i></button><span></span><button id="join-room">Join with a code <i data-lucide="arrow-up-right"></i></button></div>
+          <button id="practice" class="practice-button"><span>Just you and the track.</span> Try solo practice <i data-lucide="arrow-right"></i></button>
+        </section>
+      </section>
+      <div class="course-topline"><span><span class="live-dot"></span> WILLOW PARK</span><span>01 / THE COUNTRY COURSE</span></div>
+      <div class="course-caption"><div class="toy-roster"><span class="tiny-label">A FAMILIAR FACE. A BRAND NEW RACE.</span><div id="character-picker" class="character-picker" role="group" aria-label="Choose your Toy Story character"></div></div><div class="silks-control"><span class="silks-label">SADDLE COLOUR <b id="color-name">SAGE</b></span><div id="color-picker" class="color-picker" role="group" aria-label="Saddle colour"></div></div></div>
+      <div class="course-stamp" aria-hidden="true"><span>WILLOW PARK</span><b>W<span>p</span></b><small>RACING GROUNDS</small></div>
+      <footer class="home-footer"><span class="footer-note">Good company. A little competition.</span><div class="footer-facts"><span><b>06</b> RIDERS PER RACE</span><span><i data-lucide="keyboard"></i> A KEYBOARD IS ALL YOU NEED</span></div><span class="edition">FIELD CLUB <span>EST. 2026</span></span></footer>
+    </main>
+
+    <section id="lobby" class="lobby-screen hidden">
+      <div class="lobby-card panel">
+        <div class="card-heading"><span id="lobby-kind" class="eyebrow">PUBLIC PADDOCK</span><button class="text-button" id="leave-lobby"><i data-lucide="arrow-left"></i> Leave</button></div>
+        <h2 id="lobby-title">Meet at the paddock.</h2>
+        <p id="lobby-description">Your next race is taking shape.</p>
+        <div class="room-code-line"><span>ROOM CODE</span><button id="copy-code" title="Copy room code"><b id="room-code">------</b><i data-lucide="copy"></i></button><span id="room-count">1 / 6</span></div>
+        <div id="player-grid" class="player-grid"></div>
+        <div id="bot-controls" class="bot-controls"><label for="fill-bots"><input type="checkbox" id="fill-bots" /><span>AI riders<small id="bot-setting-note">Fill empty saddles with friendly rivals.</small></span></label><span id="bot-count-label"></span></div>
+        <div class="lobby-note"><i data-lucide="users-round"></i><span id="lobby-note">Ready up to join the next derby.</span></div>
+        <button id="ready-button" class="primary-button"><i data-lucide="check"></i><span>Ready to ride</span><i data-lucide="arrow-right"></i></button>
+        <button id="start-button" class="secondary-button hidden">Start race <i data-lucide="flag"></i></button>
+      </div>
+      <div class="lobby-track"><span class="tiny-label">TODAY'S MEETING</span><h2>Willow<br /><em>Park.</em></h2><p>Fresh air. Fast hands. Friendly rivals.</p><span class="course-details">650 M &nbsp; / &nbsp; TURF &nbsp; / &nbsp; SIX RIDERS</span></div>
+    </section>
+
+    <section id="race" class="race-screen hidden">
+      <div class="race-top-left"><span class="badge" id="race-kind">LIVE DERBY</span><h2>Willow Park</h2><span id="race-room-label" class="tiny-label"></span></div>
+      <div class="timer panel"><span id="timer-label">TIME LEFT</span><b id="timer-text">02:00</b><div class="timer-line"></div></div>
+      <aside class="leaderboard panel"><div class="card-heading"><span class="eyebrow">THE FIELD</span><i data-lucide="flag"></i></div><div id="standings"></div></aside>
+      <div id="countdown" class="countdown hidden"><span>AT THE STARTING LINE</span><b>3</b><p>Take a breath. Find your stride.</p></div>
+      <div id="finish-banner" class="finish-banner panel hidden"><i data-lucide="flag"></i><div><b>ACROSS THE LINE</b><p>Waiting for the rest of the field.</p></div></div>
+      <section id="typing-panel" class="typing-panel panel" aria-label="Typing race">
+        <div class="typing-heading"><span class="eyebrow"><span class="live-dot"></span> FIND YOUR STRIDE</span><span id="caps-lock" class="caps-lock hidden" role="status">Caps Lock</span><span id="typing-hint">Correct letters move your horse. Space starts the next word.</span><button id="leave-race" class="text-button">Leave race <i data-lucide="log-out"></i></button></div>
+        <div id="passage-window" class="passage-window"><div id="passage" class="passage" aria-hidden="true"><span id="typing-caret" class="typing-caret hidden"></span></div></div>
+        <p id="accessible-passage" class="sr-only"></p><label class="sr-only" for="race-input">Type each word, then press Space for the next word. Mistakes do not stop typing. Use Backspace to edit, or Control and Backspace to delete a word.</label><input id="race-input" class="capture-input" aria-describedby="accessible-passage" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+        <button id="focus-race" class="focus-race hidden"><i data-lucide="keyboard"></i> Click or start typing <span>Use your physical keyboard</span></button>
+        <div class="race-progress"><div id="progress-fill"></div></div>
+        <div class="metrics"><div class="wpm-dial"><b id="metric-wpm">0</b><span>WORDS / MIN</span></div><div class="metric"><b id="metric-accuracy">100<span>%</span></b><span>ACCURACY</span></div><div class="metric"><b id="metric-combo">0<span>×</span></b><span>STREAK</span></div><div class="metric position"><b id="metric-position">#1</b><span>POSITION</span></div><div class="keyboard-hint"><kbd>space</kbd><span>Next word</span><kbd>⌫</kbd><span>Edit</span><span class="metric-progress" id="metric-progress">0% COMPLETE</span></div></div>
+      </section>
+      <div class="race-utilities"><button class="icon-button" id="race-sound-button" aria-label="Enable sound"><i data-lucide="volume-x"></i></button><button class="icon-button" id="race-settings-button" aria-label="Race settings"><i data-lucide="sliders-horizontal"></i></button></div>
+    </section>
+
+    <section id="results" class="result-screen hidden"><div class="results-card panel"><span class="eyebrow" id="results-kind">THE RESULTS ARE IN</span><h2 id="results-title">A fine day at the races.</h2><p id="results-subtitle">The finish line is only the beginning.</p><div id="result-stats" class="result-stats"></div><div class="results-table"><div class="results-table-head"><span>RIDER</span><span>WPM</span><span>ACCURACY</span><span>FINISH</span></div><div id="results-rows"></div></div><div class="result-actions"><button id="rematch" class="primary-button"><i data-lucide="rotate-ccw"></i> Ride again <i data-lucide="arrow-right"></i></button><button id="back-home" class="secondary-button">Back to the club</button></div></div></section>
+
+    <dialog id="join-dialog" aria-labelledby="join-title" class="dialog panel"><button class="dialog-close icon-button" aria-label="Close"><i data-lucide="x"></i></button><span class="eyebrow">KEEP GOOD COMPANY</span><h2 id="join-title">There's a place<br /><em>for your friends.</em></h2><p>Enter the six-character room code to join their paddock.</p><form id="join-form"><label for="join-code">ROOM CODE</label><input id="join-code" maxlength="6" minlength="6" required placeholder="ABC123" autocomplete="off" pattern="[A-Za-z0-9]{6}" /><button class="primary-button" type="submit">Join the paddock <i data-lucide="arrow-right"></i></button></form></dialog>
+    <dialog id="how-dialog" aria-labelledby="how-title" class="dialog panel"><button class="dialog-close icon-button" aria-label="Close"><i data-lucide="x"></i></button><span class="eyebrow">THE RULES OF THE RIDE</span><h2 id="how-title">All in your stride.</h2><div class="how-step"><b>01</b><div><h3>Find your field</h3><p>Join a public race, host friends, or ride solo. Up to six riders share the start. AI rivals fill quiet public rooms; private hosts can enable them too.</p></div></div><div class="how-step"><b>02</b><div><h3>Let your words lead</h3><p>Everyone starts with the same words. Correct letters move your horse forward. Press Space to move to the next word.</p></div></div><div class="how-step"><b>03</b><div><h3>Keep a steady pace</h3><p>Keep typing through mistakes or edit with Backspace. Missed letters earn no distance; extra words keep the finish within reach. First over the line wins.</p></div></div><button class="primary-button dialog-done">See you at the start <i data-lucide="arrow-right"></i></button></dialog>
+    <dialog id="settings-dialog" aria-labelledby="settings-title" class="dialog panel"><button class="dialog-close icon-button" aria-label="Close"><i data-lucide="x"></i></button><span class="eyebrow">A COMFORTABLE RIDE</span><h2 id="settings-title">Your preferences.</h2><label class="setting-row">Visual quality <select id="quality"><option value="high">High</option><option value="low">Performance</option></select></label><label class="setting-row">Game sounds <input id="sound-toggle" type="checkbox" /></label><label class="setting-row sound-volume-row" for="sound-volume">Sound volume <span><input id="sound-volume" type="range" min="0" max="100" step="1" value="65" /><output id="sound-volume-value" for="sound-volume">65%</output></span></label><div class="audio-preview-row"><button class="secondary-button" id="test-sound" type="button"><i data-lucide="volume-2"></i>Test sound</button><p id="audio-status" role="status" aria-live="polite">Click Test sound to start audio.</p></div><p class="settings-note">Hoofbeats follow your horse's pace. Performance mode reduces visual detail. Multiplayer races keep running while this panel is open.</p><button class="primary-button dialog-done">Save & close <i data-lucide="check"></i></button></dialog>
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+    <div id="loading" class="loading-screen"><span class="loading-monogram">F<span>/</span>C</span><div class="loading-track"><span></span></div><p>Opening the paddock…</p></div>
+    <div id="graphics-error" class="graphics-error hidden">3D graphics are unavailable. Enable hardware acceleration or try a browser with WebGL support.</div>
+  </div>
+  <script type="module" src="/client/main.js"></script>
+</body>
+</html>

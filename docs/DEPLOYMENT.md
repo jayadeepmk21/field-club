@@ -1,0 +1,59 @@
+# Deploy Field Club
+
+The release uses **Vercel for the website and assets** and **one Render Docker service for multiplayer**. Both deploy from the private [GitHub repository](https://github.com/jayadeepmk21/field-club). Deployment URLs are added after they have been created and verified.
+
+The game server keeps rooms, matchmaking and authoritative race state in memory. It needs one long-running process with WebSocket and Socket.IO polling support. The Vercel deployment in this repository is a static Vite build; it does not run that process. Moving the current server into an autoscaled Socket.IO service would also require durable shared room state and coordinated ownership.
+
+## Render game server
+
+1. Connect Render to the GitHub repository and grant it access to this private repo.
+2. Create a Blueprint from `render.yaml`. It specifies a **free** Docker web service in **Singapore**, one instance, and health checks at `/api/health`.
+3. Set `CLIENT_ORIGINS` to the exact HTTPS origin of the Vercel website, for example `https://your-project.vercel.app`. Multiple approved origins are comma-separated. Include a custom domain separately if used; wildcard domains are rejected.
+4. Deploy and retain the assigned `https://…onrender.com` origin. Confirm that `/api/health` returns JSON with `ok: true`.
+
+The Dockerfile builds the client and runs the production Node server as the unprivileged `node` user. Render supplies `PORT` and `RENDER_EXTERNAL_URL`; the server binds to `0.0.0.0`. The Render URL is automatically accepted as the backend's own browser origin.
+
+The free service may sleep when idle, making the first connection after inactivity slower. A process restart or deployment clears rooms, so connected players must rejoin. Keep one instance: increasing the count would split room codes and matchmaking until shared state, a Socket.IO adapter and polling session routing are implemented.
+
+## Vercel website
+
+1. Import the GitHub repository as a Vercel project. `vercel.json` selects Vite, runs `npm ci --include=dev` and `npm run build`, and publishes `dist/`.
+2. Add `VITE_GAME_SERVER_URL` with the Render **origin only**, for example `https://your-server.onrender.com`. Apply it to the environments being deployed.
+3. Deploy, then put the final website origin in Render's `CLIENT_ORIGINS` and redeploy the backend if that setting changed.
+4. If the website was first deployed before its backend URL existed, set `VITE_GAME_SERVER_URL` and redeploy the website. Vite embeds this value at build time; changing the variable alone does not update an existing build.
+
+The two services may be created in either order, but both settings must match before testing multiplayer. A Vercel preview URL needs its own exact entry in `CLIENT_ORIGINS` if it should connect. Prefer a stable website origin for players and shared room codes.
+
+Do not add `/socket.io/` or another path to `VITE_GAME_SERVER_URL`; Socket.IO uses its normal transport path automatically. HTTPS websites must use an HTTPS backend origin. These URL settings are public configuration, not credentials.
+
+## Environment
+
+| Variable | Where | Default / purpose |
+| --- | --- | --- |
+| `VITE_GAME_SERVER_URL` | Website build | Empty uses the page origin for local or single-server hosting; set to the Render origin for Vercel |
+| `CLIENT_ORIGINS` | Game server | Empty allows local same-origin use; comma-separated exact HTTP/HTTPS origins permit the deployed website |
+| `PUBLIC_GAME_SERVER_URL` | Game server, optional | Explicit public backend origin; otherwise `RENDER_EXTERNAL_URL` is used when available |
+| `NODE_ENV` | Game server | Docker and `npm start` set `production`, serving `dist/` |
+| `PORT` | Game server | Host-assigned listener; defaults to `3000` locally |
+| `HOST` | Game server | Defaults to `0.0.0.0` |
+
+Browser origins are checked for both polling and WebSocket handshakes. A rejected origin should be corrected in configuration; do not replace the allowlist with a wildcard.
+
+## Confirm the hosted game
+
+Run `npm test` and `npm run build` before releasing. The current local checks pass **73 tests**, including cross-origin connections through both transports; hosted verification is a separate step.
+
+Open the Vercel URL on two devices, ideally on different networks. Check that the website, 3D characters and audio load, then create and join the same private room. Ready both players and complete a race, confirming countdown, immediate typing, shared progress, finish order and results. Repeat public matchmaking and briefly disconnect/reconnect one player. Confirm `/api/health` on Render and inspect deployment logs if connections fail.
+
+If the website loads but rooms do not connect, first check the built `VITE_GAME_SERVER_URL`, Render service status and exact `CLIENT_ORIGINS`. After inactivity, allow the free backend to wake. A room code connects players on one backend; it does not connect separate local servers.
+
+## Single-server and local alternatives
+
+The same application can still serve its website and sockets together. Leave `VITE_GAME_SERVER_URL` empty, then use Node.js 22.12+ with `npm ci`, `npm run build` and `npm start`, or build the Docker image:
+
+```powershell
+docker build -t field-club .
+docker run --rm --name field-club -p 3000:3000 field-club
+```
+
+Open `http://localhost:3000`. For a persistent Docker host, configure HTTPS and a restart policy, and forward HTTP plus WebSocket upgrades to the server. Retain polling fallback and keep the process alive while players are connected. For a temporary friend test from this computer, see [Share Online.cmd and the sharing guide](SHARING.md); those addresses depend on the local computer remaining online.
