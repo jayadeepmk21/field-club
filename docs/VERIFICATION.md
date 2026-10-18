@@ -2,15 +2,21 @@
 
 ## Custom domain and search release — 18 October 2026
 
-The preferred public address is [fieldclub.devs.surf](https://fieldclub.devs.surf/). Domain ownership is verified in Vercel, and an HTTPS request returned HTTP 200 with a valid certificate on 18 October. All **90 automated tests and the production build passed**. That first HTTPS check served the previous deployed HTML; the final search-release and custom-domain multiplayer checks are **pending**. The previously verified [Vercel address](https://field-club.vercel.app) remains available. This does not change the original URLs or dates of the 17 October measurements below.
+The preferred public address is [fieldclub.devs.surf](https://fieldclub.devs.surf/). All **90 automated tests and the production build passed**. Release `5fde4e643f7b4f558dd9b4ee8e52cdbe03ad0d2a` reached Vercel READY (`dpl_41qHmtVbVqnZHMSnSCuSaS5uiR1d`) and Render LIVE. This does not change the original URLs or dates of the 17 October measurements below.
 
-The search/sharing changes add a canonical URL, matching social metadata and screenshot preview, linked website/game structured data, icons, `robots.txt` and a sitemap. Pending release checks:
+`work/run/custom-domain-release.json` records **39 successful live checks** on 18 October 2026, 10:45–10:46 UTC:
 
-- Publish the tested search release and confirm the preferred domain serves the expected HTML and actual crawler/image files.
-- Check canonical, Open Graph, JSON-LD and sitemap identity agree on `https://fieldclub.devs.surf/` in the deployed response.
-- Verify the backend accepts the preferred and existing Vercel origins, and a browser on the preferred domain can connect and play.
+- The preferred domain served HTTP 200 over valid HTTPS, with one exact canonical and matching Open Graph, Twitter, JSON-LD and sitemap identity. The initial HTML contains meaningful game copy and a no-script fallback; no fabricated rating/review is present.
+- `robots.txt`, `sitemap.xml`, SVG favicon and all three PNG assets returned their actual content types. Image dimensions matched the advertised 1200×630 preview, 96×96 favicon and 180×180 touch icon.
+- Hashed CSS, JavaScript and font files used immutable caching; unversioned model/audio files revalidated. Model/audio MIME types passed, and a missing URL returned a genuine 404.
+- Both the preferred and existing Vercel origins connected and acknowledged pings through WebSocket and polling. Exact preflight origins passed; an unlisted origin was rejected through both transports and preflight.
+- Backend health passed before and after the checks. These transport probes created no rooms or game actions and disconnected after their checks.
 
-The [search guide](SEO.md) records further checks. No Google Search Console verification, sitemap submission, indexing, ranking or social-provider preview result is claimed as complete.
+A separate browser check joined, readied and started a private room with two browser clients on the new domain. Nine individual keys advanced the host by two words to 3%, also visible in the other client's standings. This is a browser input/shared-progress check, not a completed custom-domain race or a separate-device playtest; the earlier full hosted-race evidence remains below.
+
+The old Vercel website's HTTP 308 redirect passed checks for `/`, `/?room=TESTQA` and `/robots.txt`, preserving the path and query on the preferred domain. This is recorded under `oldHostRedirect` in the release report.
+
+Google Search Console URL-prefix ownership is verified using the deployed HTML tag. The submitted sitemap reports Success and one discovered page on 18 October. The live URL test completed at 16:17 IST with **URL is available to Google** and **Page can be indexed**. Google then confirmed **Indexing requested**, adding the URL to its priority crawl queue; the screenshot is `outputs/field-club-indexing-requested.png` in the chat delivery folder. Actual indexing is pending: the stored homepage status remains **Discovered — currently not indexed**. The [search guide](SEO.md) records the remaining work; no ranking, Core Web Vitals or social-provider preview result is claimed.
 
 ## Phone input and layout — 18 October 2026
 

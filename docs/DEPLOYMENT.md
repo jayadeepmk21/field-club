@@ -4,12 +4,12 @@ The live release uses **Vercel for the website and assets** and **one Render Doc
 
 | Service | Live address | Configuration |
 | --- | --- | --- |
-| Preferred website | [fieldclub.devs.surf](https://fieldclub.devs.surf/) | Domain verified; HTTP 200 over valid HTTPS; final release checks pending |
-| Vercel website | [field-club.vercel.app](https://field-club.vercel.app) | Previously verified address; Vite build, `dist/` output |
+| Preferred website | [fieldclub.devs.surf](https://fieldclub.devs.surf/) | Valid HTTPS; search assets and multiplayer checks passed |
+| Previous website | [field-club.vercel.app](https://field-club.vercel.app) | HTTP 308 redirect to the preferred address, preserving path and query |
 | Game server | [field-club-server.onrender.com](https://field-club-server.onrender.com) | Free Docker service, Singapore, one instance |
 | Backend health | [API health](https://field-club-server.onrender.com/api/health) | JSON `ok: true` when the server is ready |
 
-The website uses `VITE_GAME_SERVER_URL=https://field-club-server.onrender.com`. Render's previously verified origin is `https://field-club.vercel.app`; the custom-domain release must retain it and add `https://fieldclub.devs.surf` to `CLIENT_ORIGINS`, then verify both origins after deployment. That custom-domain backend check is pending. Render ignores changes under `docs/**`, `README.md` and `work/**` for automatic builds. Source/configuration changes still deploy normally.
+The website uses `VITE_GAME_SERVER_URL=https://field-club-server.onrender.com`. Render retains both exact origins in `CLIENT_ORIGINS`: `https://field-club.vercel.app,https://fieldclub.devs.surf`. WebSocket, polling and preflight checks passed for both; an unlisted origin was rejected. Render ignores changes under `docs/**`, `README.md` and `work/**` for automatic builds. Source/configuration changes still deploy normally.
 
 The game server keeps rooms, matchmaking and authoritative race state in memory. It needs one long-running process with WebSocket and Socket.IO polling support. The Vercel deployment in this repository is a static Vite build; it does not run that process. Moving the current server into an autoscaled Socket.IO service would also require durable shared room state and coordinated ownership.
 
@@ -50,13 +50,11 @@ Browser origins are checked for both polling and WebSocket handshakes. A rejecte
 
 ## Custom-domain and search release — 18 October 2026
 
-The preferred address is `https://fieldclub.devs.surf/`. Domain ownership is verified in Vercel, and the domain returned HTTP 200 over valid HTTPS on 18 October. All **90 tests and the production build passed**. The HTTPS check initially served the previous deployed HTML, so these release checks remain pending:
+The preferred address is `https://fieldclub.devs.surf/`. All **90 tests and the production build passed**. Release `5fde4e643f7b4f558dd9b4ee8e52cdbe03ad0d2a` reached Vercel READY and Render LIVE. The custom domain returned HTTP 200 over valid HTTPS, and **39 live checks** passed for deployed canonical/social metadata, JSON-LD, crawler files, image dimensions/content types, cache policy, genuine missing-file 404s and both Socket.IO transports. A browser private room also started and showed shared typing progress. See [verification evidence](VERIFICATION.md).
 
-- Deploy the tested search/sharing files.
-- Verify returned canonical/social metadata, JSON-LD, crawler files and preview/icon images on the preferred domain.
-- Confirm Render accepts both exact website origins and the preferred-domain browser connects to a playable room.
+The previous Vercel website returns HTTP 308 to the preferred domain, preserving paths and query strings; checks passed for `/`, `/?room=TESTQA` and `/robots.txt`. The Render backend remains at its own origin.
 
-See [search setup](SEO.md) for the full checklist. Google Search Console ownership verification, sitemap submission and indexing are separate owner actions, not completed deployment checks. No redirect from the existing Vercel address is claimed here.
+Google Search Console URL-prefix ownership is verified with the deployed HTML tag. Sitemap submission reports Success and one discovered page. The live test reports **URL is available to Google** and **Page can be indexed**. Google confirmed **Indexing requested** and added the URL to its priority crawl queue; actual indexing is pending. The stored homepage status remains **Discovered — currently not indexed**. [Search setup](SEO.md) records the account and indexing state.
 
 ## Confirm the hosted game
 

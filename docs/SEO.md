@@ -19,6 +19,10 @@ The game schema uses [Schema.org VideoGame](https://schema.org/VideoGame) and [W
 
 ## Launch verification
 
+On **18 October 2026**, all **90 tests** and the production build passed. The search/sharing release deployed to Vercel and Render. The preferred domain passed **39 live checks** covering HTTPS/200, returned metadata and structured data, crawler files, screenshot/icon dimensions and MIME types, cache policy, genuine 404s and multiplayer origin/transports. A separate browser private-room check started a race and confirmed shared typing progress. The old Vercel website also passed HTTP 308 redirect checks for the homepage, room query and crawler-file path, preserving paths and queries on the preferred domain. Evidence is recorded in [verification](VERIFICATION.md) and `work/run/custom-domain-release.json`. Schema-validator, social-chat preview and PageSpeed/Core Web Vitals results are not claimed here.
+
+Use this checklist for later releases:
+
 1. Confirm the custom domain resolves, has valid HTTPS, and returns the public homepage with status 200. Check that the previous website host permanently redirects to it if that redirect is configured. Never redirect `/socket.io/` traffic away from the Render backend.
 2. View the returned HTML source and confirm there is one canonical, one description and the expected JSON-LD. Verify `/robots.txt`, `/sitemap.xml`, `/favicon.svg` and `/social-preview.png` return their actual files with the correct content types, rather than an HTML fallback.
 3. Validate the page with the [Schema Markup Validator](https://validator.schema.org/). Google's [Rich Results Test](https://search.google.com/test/rich-results) checks its supported search features; missing genuine reviews are not a reason to invent ratings.
@@ -26,17 +30,16 @@ The game schema uses [Schema.org VideoGame](https://schema.org/VideoGame) and [W
 5. Check [PageSpeed Insights](https://pagespeed.web.dev/) on the canonical URL, then review actual user field data as it becomes available. A full 3D game needs measured mobile loading and interaction performance; metadata alone does not establish a performance score.
 6. Run `npm test` and `npm run build`. The SEO tests catch canonical/social/schema/sitemap disagreements and a preview image whose format or dimensions no longer match the advertised metadata.
 
-## Google Search Console — owner action after launch
+## Google Search Console — current state and follow-up
 
-These account actions are separate from publishing the code; this document does not claim they have been completed.
+On **18 October 2026**, the URL-prefix property `https://fieldclub.devs.surf/` was verified with the deployed HTML meta tag. The submitted `https://fieldclub.devs.surf/sitemap.xml` reports **Success**, with **one discovered page**. The live URL test completed at **16:17 IST** and reports **URL is available to Google** and **Page can be indexed**. Google confirmed **Indexing requested** and added the URL to its priority crawl queue. Actual indexing is pending: the stored homepage status remains **Discovered — currently not indexed**. No indexed result or ranking is claimed.
 
-1. Open [Google Search Console](https://search.google.com/search-console) using the owner's Google account.
-2. Add the URL-prefix property `https://fieldclub.devs.surf/`. Use one verification method the owner can complete: a Google-provided HTML meta tag in `index.html` or an HTML verification file in `public/`, followed by a deployment. If using a Domain property instead, verify ownership with the exact DNS record Google provides; the free subdomain provider must support that record.
-3. Submit `https://fieldclub.devs.surf/sitemap.xml` in **Sitemaps**.
-4. Inspect `https://fieldclub.devs.surf/` in **URL Inspection**, test the live URL and request indexing once after the launch is verified. Repeated requests do not speed crawling.
-5. Review Page indexing, HTTPS, Core Web Vitals and Performance after Google has collected data. Investigate actual errors and search queries before changing copy or creating new pages.
+1. Keep the verification meta tag in `index.html` on future deployments to retain ownership verification.
+2. Allow Google to process the confirmed indexing request. Repeated requests do not speed crawling.
+3. Recheck the submitted sitemap and Page indexing after Google processes them.
+4. Review HTTPS, Core Web Vitals and Performance as Google collects data. Investigate actual errors and search queries before changing copy or creating new pages.
 
-Google controls crawling, indexing and ranking. No account verification, sitemap submission, search position, traffic volume or indexing date is guaranteed by these files. See [Google's recrawl guidance](https://developers.google.com/search/docs/crawling-indexing/ask-google-to-recrawl).
+The property is available in [Google Search Console](https://search.google.com/search-console) using the owner's account. Google controls crawling, indexing and ranking; successful ownership verification and sitemap processing do not guarantee a search position, traffic volume or indexing date. See [Google's recrawl guidance](https://developers.google.com/search/docs/crawling-indexing/ask-google-to-recrawl).
 
 ## Ongoing improvements
 
