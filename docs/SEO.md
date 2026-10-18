@@ -19,7 +19,31 @@ The game schema uses [Schema.org VideoGame](https://schema.org/VideoGame) and [W
 
 ## Launch verification
 
-On **18 October 2026**, all **90 tests** and the production build passed. The search/sharing release deployed to Vercel and Render. The preferred domain passed **39 live checks** covering HTTPS/200, returned metadata and structured data, crawler files, screenshot/icon dimensions and MIME types, cache policy, genuine 404s and multiplayer origin/transports. A separate browser private-room check started a race and confirmed shared typing progress. The old Vercel website also passed HTTP 308 redirect checks for the homepage, room query and crawler-file path, preserving paths and queries on the preferred domain. Evidence is recorded in [verification](VERIFICATION.md) and `work/run/custom-domain-release.json`. Schema-validator, social-chat preview and PageSpeed/Core Web Vitals results are not claimed here.
+On **18 October 2026**, all **90 tests** and the production build passed. The search/sharing release deployed to Vercel and Render. The preferred domain passed **39 live checks** covering HTTPS/200, returned metadata and structured data, crawler files, screenshot/icon dimensions and MIME types, cache policy, genuine 404s and multiplayer origin/transports. A separate browser private-room check started a race and confirmed shared typing progress. The old Vercel website also passed HTTP 308 redirect checks for the homepage, room query and crawler-file path, preserving paths and queries on the preferred domain. Evidence is recorded in [verification](VERIFICATION.md) and `work/run/custom-domain-release.json`.
+
+The actual preferred URL was checked in the Schema.org validator: **zero errors and zero warnings**, with a `WebSite` linked to the `VideoGame`/`WebApplication`. An actual social-chat preview and Google rich-result eligibility are not claimed by this schema check.
+
+## Mobile performance before and after deferred 3D loading
+
+The [baseline mobile report](https://pagespeed.web.dev/analysis/https-fieldclub-devs-surf/e4youoh9oj?form_factor=mobile) measured release `5fde4e6`. The [new mobile report](https://pagespeed.web.dev/analysis/https-fieldclub-devs-surf/tml5t1ietr?form_factor=mobile) measured deployed release `3e5c790` on **18 October 2026 at 22:25 IST**:
+
+| Lab measurement | Before | After |
+| --- | --- | --- |
+| Performance | 28 | 100 |
+| Accessibility | 96 | 96 |
+| Best practices | 85 | 85 |
+| SEO | 100 | 100 |
+| First Contentful Paint | 4.0s | 1.2s |
+| Largest Contentful Paint | 18.1s | 1.4s |
+| Total Blocking Time | 31,890ms | 0ms |
+| Cumulative Layout Shift | 0 | 0.008 |
+| Speed Index | Not recorded here | 2.2s |
+
+These are individual mobile lab runs, not field Core Web Vitals, broad-device results or a gameplay FPS guarantee. The deployed update starts the home view with a **26,762-byte course poster** and imports the 3D world only after play, character or colour intent. Fresh room entry waits for world readiness; session recovery rejoins before loading the world, preserving acknowledged input order. A phase-based loader reports real work without a fabricated progress percentage.
+
+All **96 tests and the final production build passed**; Vercel and Render deployments are live. Public browser checks confirmed the initial poster without starting the world, then real 3D/audio readiness and practice typing after play.
+
+The audit still scored **85 for best practices**. Its remaining findings include the intentional race-paste restriction and an audit WebSocket `ERR_NAME_NOT_RESOLVED` for the Render host. The real public browser connection and typing check passed separately; this does not erase the audit error or establish that every audit environment can reach the backend. Accessibility remains **96**, not a perfect score. The performance proof screenshot is `outputs/field-club-mobile-performance.png` in the chat delivery folder.
 
 Use this checklist for later releases:
 

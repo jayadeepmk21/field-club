@@ -4,6 +4,8 @@ A 3D multiplayer typing horse race set in Willow Park. This Toy Story fan charac
 
 **Play online:** [fieldclub.devs.surf](https://fieldclub.devs.surf/). HTTPS, deployed search files and multiplayer connections passed custom-domain checks. The old Vercel website address permanently redirects here while preserving paths and query strings. **Source:** [jayadeepmk21/field-club](https://github.com/jayadeepmk21/field-club) (private repository). The website connects to the [Render game server](https://field-club-server.onrender.com); both deploy from GitHub. See [deployment instructions](docs/DEPLOYMENT.md) for configuration and hosting limits. Earlier temporary tunnel URLs are historical.
 
+**Latest release:** initial 3D loading is deferred, the active-word visibility repair is deployed, and name/sound defaults follow the behavior below. All 96 tests and the production build passed; both cloud deployments are live.
+
 ## Start on Windows
 
 Use Node.js 22.12 or newer. Open PowerShell in this folder:
@@ -28,9 +30,11 @@ For a repeatable install after the lockfile is present, use `npm ci`.
 
 ## Play
 
-Use a browser with WebGL. Desktop physical keyboards and phone onscreen keyboards share the same typing rules. On a phone, tap the typing panel after the countdown to open your keyboard. Choose a name, character and riding colour, then enter a room. Type the lowercase words; default races have no punctuation or numbers. Paste and word suggestions do not count. A reconnect preserves your character and word input.
+Use a browser with WebGL. Desktop physical keyboards and phone onscreen keyboards share the same typing rules. On a phone, tap the typing panel after the countdown to open your keyboard. Type your rider name in the initially blank field, choose a character and riding colour, then enter a room. The field no longer restores a saved nickname automatically; reconnecting an existing session retains that session's name. Type the lowercase words; default races have no punctuation or numbers. Paste and word suggestions do not count. A reconnect preserves your character and word input.
 
-The phone layout follows the visible screen when the keyboard opens, with compact standings and typing controls. Native-input event tests and phone-size browser checks pass. The user also confirmed that the keyboard opens and typing works on their phone; the device/browser was not specified.
+The phone layout follows the visible screen when the keyboard opens, with compact standings and typing controls. The repair shows two passage lines when at least 360px of visible height remains, or one line below that, and keeps the active line visible without a scrolling animation. Paste/suggestion feedback appears in the panel heading instead of over the passage. Five browser sizes passed the latest visibility checks. After deployment, the user confirmed on their phone that the current word remains visible with the keyboard open and the warning no longer covers the letters.
+
+The home view initially uses a **26,762-byte course poster**. The 3D engine and model load when you choose to play or interact with the character/colour controls. New room entry waits for the world to be ready; reconnects recover the session first. The loader describes actual loading phases without an invented percentage.
 
 Incorrect and extra letters appear red without locking the caret. **Space** advances a nonempty word even when it is incomplete or incorrect. **Backspace** edits the current word; from an empty word it can reopen the immediately previous incorrect word. Completed correct words stay committed. **Ctrl+Backspace** (also Alt+Backspace) clears the editable word.
 
@@ -61,7 +65,7 @@ The first implemented mode is typing race. Fighting, obstacle courses and surviv
 
 The game uses eleven locally served CC0 audio clips: key-click variants, error/click/ready cues, countdown and start sounds, a finish jingle, hoofbeats and countryside birds. Hoofbeats follow your own earned movement and fade when you stop typing or finish.
 
-New players start with sound enabled at 65% volume; an existing saved mute or volume preference is preserved. Use the sound icon or **Settings → Game sounds**, adjust **Sound volume**, and click **Test sound** to unlock browser audio. Test sound enables sound if it was muted. Audio pauses in hidden tabs. [Audio credits](docs/AUDIO-CREDITS.md) record the sources and licenses.
+Each page visit starts with sound enabled; mute works for that visit and is no longer restored from a saved mute preference. Volume remains saved, defaulting to 65%. A real first user gesture unlocks browser audio. Use the sound icon or **Settings → Game sounds**, adjust **Sound volume**, and click **Test sound** to preview it. Test sound enables sound if it was muted. Audio pauses in hidden tabs. [Audio credits](docs/AUDIO-CREDITS.md) record the sources and licenses.
 
 ## Check the game
 
@@ -70,9 +74,11 @@ npm test
 npm run build
 ```
 
-All **90 automated tests** and the production build passed on 18 October 2026. The suite includes 14 native-keyboard input tests; phone-size browser checks covered portrait, reduced-height and landscape gameplay. Custom-domain checks verified metadata/assets, both Socket.IO transports and a browser private-room start with shared progress. Hosted multiplayer checks on 17 October also completed a private race, recovered input after a disconnect, agreed on the winner and checked public matchmaking with four labelled AI. These checks do not represent a six-human or separate-device playtest. Results retain their dates and scope in the [verification guide](docs/VERIFICATION.md).
+All **96 tests** and the final production build passed on 18 October 2026, including six viewport-boundary tests. Release `3e5c790` is live on Vercel and Render. Public browser checks confirmed deferred 3D loading, the blank name, enabled sound and practice typing; a local race reload preserved input and accepted the next key. Earlier hosted checks completed a private race, recovered a disconnect and checked public matchmaking with labelled AI. These checks do not represent a six-human or separate-device playtest. Results retain their dates and scope in the [verification guide](docs/VERIFICATION.md).
 
 The search/sharing release passed **39 live checks** and three old-host redirect checks on 18 October. Google Search Console ownership is verified, the submitted sitemap reports Success with one discovered page, and the live test says the page can be indexed. Google confirmed **Indexing requested**; actual indexing is still pending, with the stored homepage status **Discovered — currently not indexed**. [Search setup](docs/SEO.md) records completed checks and remaining indexing work.
+
+The latest mobile PageSpeed run scored **100 performance / 100 SEO**, up from the earlier 28 performance baseline; accessibility remained 96 and best practices 85. This is one lab run, not field Core Web Vitals or a gameplay FPS guarantee. The actual URL passed Schema.org validation with zero errors and warnings. See [search and performance evidence](docs/SEO.md).
 
 ## Structure
 
