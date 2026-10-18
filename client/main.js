@@ -6,6 +6,7 @@ import { GameAudio } from './audio.js';
 import { TypingPrediction } from '../shared/prediction.js';
 import { getTypingWords, getTypingCursor } from '../shared/typing.js';
 import { wordLetterStates, wordDisplayState } from './typing-display.js';
+import { NativeTypingInput } from './mobile-input.js';
 import { createGameConnectionConfig } from './network-config.js';
 import { CHARACTERS } from '../shared/characters.js';
 
@@ -30,6 +31,13 @@ const audio = new GameAudio(storage.get('sound','true') !== 'false', {
   onState:state=> { $('sound-button').dataset.audioState = JSON.stringify(state); },
 });
 const prediction = new TypingPrediction();
+const touchKeyboard = window.matchMedia('(pointer: coarse)');
+const typingInput = new NativeTypingInput($('race-input'), {
+  isActive:canType,
+  sendKey:dispatchTypingKey,
+  onBlocked:()=>toast('Type one letter at a time. Paste and word suggestions are disabled during races.'),
+});
+let viewportWidth = window.innerWidth, viewportHeight = window.innerHeight;
 $('player-name').value = storage.get('name', 'Rider');
 $('quality').value = storage.get('quality', 'high');
 $('sound-toggle').checked = audio.enabled;
@@ -95,6 +103,7 @@ function showScreen(next) {
   document.body.classList.toggle('in-game', next === 'race' || next === 'results');
   document.body.dataset.screen = next;
   if (next !== 'race') $('race-input').blur();
+  syncViewport();
   syncAudioScene();
   if (changed) {
     requestAnimationFrame(() => world?.resize());
@@ -233,6 +242,7 @@ function renderTyping() {
   $('race-input').dataset.wordIndex = cursor.wordIndex;
   $('race-input').dataset.letterIndex = cursor.letterIndex;
   $('race-input').dataset.wordInput = cursor.input;
+  typingInput.sync(cursor.input);
   $('metric-wpm').textContent = displayed.wpm;
   $('metric-accuracy').firstChild.nodeValue = String(displayed.accuracy);
   $('metric-combo').firstChild.nodeValue = String(displayed.combo);
@@ -293,6 +303,7 @@ function clearSession() {
   room=null; selfId=null; token=null; lastStatus=null; seq=0; finishSound=false;
   session.set('token',null); session.set('room',null);
   prediction.reset('garage');
+  typingInput.sync('');
   audio.setScene({phase:'home',progress:0,finished:false});
 }
 async function join(kind, code, resume = false) {
@@ -323,8 +334,28 @@ async function leave() {
   try {if(socket.connected) await request('room:leave');} catch(error) {toast(error.message,true); return;}
   clearSession(); showScreen('home'); previewRider();
 }
-function focusTyping() {
-  if(room?.status==='racing' && me()?.finishedAt == null && !document.querySelector('dialog[open]') && socket.connected) { $('race-input').focus({preventScroll:true}); renderTyping(); }
+function canType() {
+  return screen === 'race' && room?.status === 'racing' && me()?.finishedAt == null && !document.querySelector('dialog[open]') && socket.connected;
+}
+function focusTyping(event) {
+  // Mobile browsers open their keyboard only inside a direct user gesture.
+  // Keep the tap target visible when countdown/reconnect arrives asynchronously.
+  if (touchKeyboard.matches && event?.type !== 'click' && event?.type !== 'keydown') return;
+  if(canType()) { $('race-input').focus({preventScroll:true}); renderTyping(); syncViewport(); }
+}
+function syncViewport() {
+  const viewport = window.visualViewport;
+  const width = window.innerWidth, height = viewport?.height || window.innerHeight;
+  const layoutHeight = Math.max(window.innerHeight, document.documentElement.clientHeight, height);
+  viewportHeight = Math.abs(width - viewportWidth) > 100 ? layoutHeight : Math.max(viewportHeight, layoutHeight);
+  viewportWidth = width;
+  document.documentElement.style.setProperty('--app-height', `${height}px`);
+  document.documentElement.style.setProperty('--app-offset-top', `${viewport?.offsetTop || 0}px`);
+  document.body.dataset.keyboard = touchKeyboard.matches && screen === 'race' && document.activeElement === $('race-input') && viewportHeight - height >= 150 ? 'open' : 'closed';
+}
+function updateFocusHint() {
+  $('focus-race').innerHTML = `<i data-lucide="keyboard"></i> ${touchKeyboard.matches ? 'Tap to type' : 'Click or start typing'} <span>${touchKeyboard.matches ? 'Open your keyboard' : 'Use your keyboard'}</span>`;
+  refreshIcons();
 }
 function updateTimer() {
   if(room && screen==='lobby' && room.kind==='public' && room.botFillAt) {
@@ -412,12 +443,10 @@ document.addEventListener('click',event=> {
   audio.unlock(); audio.play('click');
 });
 $('focus-race').addEventListener('click',focusTyping);
-$('typing-panel').addEventListener('click',event=>{if(!event.target.closest('button'))focusTyping();});
+$('typing-panel').addEventListener('click',event=>{if(!event.target.closest('button'))focusTyping(event);});
 $('world').addEventListener('click',focusTyping);
-$('race-input').addEventListener('focus',()=>renderTyping());
-$('race-input').addEventListener('blur',()=>setTimeout(renderTyping,0));
-$('race-input').addEventListener('paste',event=>{event.preventDefault();toast('Every keystroke counts. Paste is disabled during races.');});
-$('race-input').addEventListener('beforeinput',event=>event.preventDefault());
+$('race-input').addEventListener('focus',()=>{renderTyping();syncViewport();});
+$('race-input').addEventListener('blur',()=>setTimeout(()=>{renderTyping();syncViewport();},0));
 document.addEventListener('keydown',event=> {
   // Canvas clicks and browser focus changes must not swallow physical keys.
   if(screen!=='race' || document.querySelector('dialog[open]')) return;
@@ -426,13 +455,18 @@ document.addEventListener('keydown',event=> {
   const active=document.activeElement;
   if(active && active!==$('race-input') && active.matches('input,textarea,select,[contenteditable="true"]')) return;
   const deleteWord = event.key === 'Backspace' && (event.ctrlKey || event.altKey) && !event.metaKey;
-  if(event.metaKey||event.isComposing||(!deleteWord && (event.ctrlKey||event.altKey))||(event.repeat && event.key !== 'Backspace')) return;
+  if(event.metaKey||event.isComposing||event.keyCode === 229||(!deleteWord && (event.ctrlKey||event.altKey))||(event.repeat && event.key !== 'Backspace')) return;
   const key=deleteWord ? 'DeleteWord' : event.key;
   if(key!=='Backspace' && key!=='DeleteWord' && (key.length!==1 || !/^[\x20-\x7e]$/.test(key))) return;
   event.preventDefault();
-  const inputStarted = performance.now();
+  typingInput.hardwareKey(key);
   if(document.activeElement!==$('race-input')) $('race-input').focus({preventScroll:true});
-  if(room?.status!=='racing'||me()?.finishedAt!=null||!socket.connected||document.querySelector('dialog[open]'))return;
+  dispatchTypingKey(key,event,'hardware');
+});
+function dispatchTypingKey(key,event,source) {
+  if(!canType()) return false;
+  const inputStarted = performance.now();
+  $('race-input').dataset.inputSource = source;
   const localSeq=++seq;
   const sentRound = roundKey();
   const before = displayedTyping();
@@ -440,7 +474,7 @@ document.addEventListener('keydown',event=> {
   if (projected.correct !== before.correct || projected.wordIndex !== before.wordIndex || projected.wordInput !== before.wordInput || projected.errors !== before.errors) audio.play(projected.errors > before.errors ? 'error' : 'key');
   renderTyping();world?.setProgress(visualPlayers(),selfId);
   $('race-input').dataset.inputWorkMs = (performance.now()-inputStarted).toFixed(1);
-  $('race-input').dataset.keyQueueMs = Math.max(0,inputStarted-event.timeStamp).toFixed(1);
+  $('race-input').dataset.keyQueueMs = Math.max(0,inputStarted-(event?.timeStamp ?? inputStarted)).toFixed(1);
   requestAnimationFrame(()=> { $('race-input').dataset.inputNextFrameMs = (performance.now()-inputStarted).toFixed(1); });
   socket.timeout(5000).emit('typing:key',{key,seq:localSeq},(error,response)=> {
     $('race-input').dataset.serverAckMs = (performance.now()-inputStarted).toFixed(1);
@@ -453,8 +487,10 @@ document.addEventListener('keydown',event=> {
       renderTyping();world?.setProgress(visualPlayers(),selfId);
     } else if(!response?.ok) {prediction.reject(localSeq);renderTyping();world?.setProgress(visualPlayers(),selfId);toast(response?.error||'Keystroke rejected by the server.',true);}
   });
-});
+  return true;
+}
 document.addEventListener('keyup',event=> {
+  typingInput.hardwareKeyUp();
   if(screen!=='race') return;
   capsLock = Boolean(event.getModifierState?.('CapsLock'));
   $('caps-lock').classList.toggle('hidden', !capsLock || me()?.finishedAt != null);
@@ -462,11 +498,11 @@ document.addEventListener('keyup',event=> {
 document.addEventListener('keydown',event=> {
   if(event.key!=='Enter' || screen!=='race' || document.querySelector('dialog[open]')) return;
   if(event.target.closest('button,a,select,textarea,input:not(#race-input),[contenteditable="true"]')) return;
-  event.preventDefault();focusTyping();
+  event.preventDefault();focusTyping(event);
 });
 setInterval(updateTimer,100);
 setInterval(()=>{if(socket.connected){const start=performance.now();socket.timeout(3000).emit('server:ping',{},(error)=>{if(!error)$('ping').textContent=`${Math.round(performance.now()-start)} MS`;});}},5000);
-renderColors();renderCharacters();renderSoundControls();syncAudioScene();refreshIcons();
+renderColors();renderCharacters();renderSoundControls();syncAudioScene();updateFocusHint();syncViewport();refreshIcons();
 setInterval(updateAudioStatus,1000);
 try {
   world=new RaceWorld($('world'),{onReady:(error)=> {
@@ -481,10 +517,13 @@ try {
 setTimeout(()=> {
   if (!$('loading').classList.contains('hidden')) $('loading').querySelector('p').textContent='Still loading the horses and toys…';
 },15000);
-window.addEventListener('resize',()=>world?.resize());
+window.addEventListener('resize',()=>{syncViewport();world?.resize();});
+window.visualViewport?.addEventListener('resize',syncViewport);
+window.visualViewport?.addEventListener('scroll',syncViewport);
+touchKeyboard.addEventListener('change',()=>{updateFocusHint();syncViewport();});
 new ResizeObserver(()=> {
   typingLayoutDirty = true;
   if (screen !== 'race' || caretFrame !== null) return;
   caretFrame = requestAnimationFrame(()=> { caretFrame = null; renderTyping(); });
 }).observe($('passage-window'));
-window.addEventListener('pagehide',()=> { world?.dispose(); audio.dispose(); });
+window.addEventListener('pagehide',()=> { typingInput.dispose(); world?.dispose(); audio.dispose(); });

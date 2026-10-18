@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
   <meta name="theme-color" content="#f2f0e8" />
   <meta name="description" content="A little friendly competition, out in the open. Field Club is a live multiplayer horse racing game powered by your typing." />
   <title>Field Club — The typing derby.</title>
@@ -61,8 +61,8 @@
       <section id="typing-panel" class="typing-panel panel" aria-label="Typing race">
         <div class="typing-heading"><span class="eyebrow"><span class="live-dot"></span> FIND YOUR STRIDE</span><span id="caps-lock" class="caps-lock hidden" role="status">Caps Lock</span><span id="typing-hint">Correct letters move your horse. Space starts the next word.</span><button id="leave-race" class="text-button">Leave race <i data-lucide="log-out"></i></button></div>
         <div id="passage-window" class="passage-window"><div id="passage" class="passage" aria-hidden="true"><span id="typing-caret" class="typing-caret hidden"></span></div></div>
-        <p id="accessible-passage" class="sr-only"></p><label class="sr-only" for="race-input">Type each word, then press Space for the next word. Mistakes do not stop typing. Use Backspace to edit, or Control and Backspace to delete a word.</label><input id="race-input" class="capture-input" aria-describedby="accessible-passage" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
-        <button id="focus-race" class="focus-race hidden"><i data-lucide="keyboard"></i> Click or start typing <span>Use your physical keyboard</span></button>
+        <p id="accessible-passage" class="sr-only"></p><label class="sr-only" for="race-input">Type each word, then press Space for the next word. Mistakes do not stop typing. Use Backspace to edit, or Control and Backspace to delete a word.</label><input id="race-input" class="capture-input" aria-describedby="accessible-passage" type="text" inputmode="text" enterkeyhint="next" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+        <button id="focus-race" class="focus-race hidden"><i data-lucide="keyboard"></i> Tap or click to type <span>Your keyboard sets the pace</span></button>
         <div class="race-progress"><div id="progress-fill"></div></div>
         <div class="metrics"><div class="wpm-dial"><b id="metric-wpm">0</b><span>WORDS / MIN</span></div><div class="metric"><b id="metric-accuracy">100<span>%</span></b><span>ACCURACY</span></div><div class="metric"><b id="metric-combo">0<span>×</span></b><span>STREAK</span></div><div class="metric position"><b id="metric-position">#1</b><span>POSITION</span></div><div class="keyboard-hint"><kbd>space</kbd><span>Next word</span><kbd>⌫</kbd><span>Edit</span><span class="metric-progress" id="metric-progress">0% COMPLETE</span></div></div>
       </section>

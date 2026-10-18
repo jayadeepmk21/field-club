@@ -2,7 +2,7 @@
 
 A 3D multiplayer typing horse race set in Willow Park. This Toy Story fan character build offers Woody, Buzz Lightyear, Jessie, Rex, Alien and Bo Peep as rider choices. Type with a flowing word-based input: incorrect letters turn red while you continue, and matching letters earn distance. The server decides finish order.
 
-**Source:** [jayadeepmk21/field-club](https://github.com/jayadeepmk21/field-club) (private repository). **Local game:** [Field Club](http://localhost:3000). The online release uses a Vercel website and a Render game server; see [deployment instructions](docs/DEPLOYMENT.md) for setup and verification. Public deployment URLs will be recorded after deployment succeeds. Earlier temporary tunnel URLs are historical.
+**Play online:** [field-club.vercel.app](https://field-club.vercel.app). **Source:** [jayadeepmk21/field-club](https://github.com/jayadeepmk21/field-club) (private repository). The website connects to the [Render game server](https://field-club-server.onrender.com); both deploy from GitHub. See [deployment instructions](docs/DEPLOYMENT.md) for configuration and hosting limits. Earlier temporary tunnel URLs are historical.
 
 ## Start on Windows
 
@@ -28,7 +28,9 @@ For a repeatable install after the lockfile is present, use `npm ci`.
 
 ## Play
 
-Use a desktop browser with WebGL and a physical keyboard. Choose a name, character and riding colour, then enter a room. After the countdown, type the lowercase words; default races have no punctuation or numbers. Do not paste. A reconnect preserves your character and word input.
+Use a browser with WebGL. Desktop physical keyboards and phone onscreen keyboards share the same typing rules. On a phone, tap the typing panel after the countdown to open your keyboard. Choose a name, character and riding colour, then enter a room. Type the lowercase words; default races have no punctuation or numbers. Paste and word suggestions do not count. A reconnect preserves your character and word input.
+
+The phone layout follows the visible screen when the keyboard opens, with compact standings and typing controls. Native-input event tests and phone-size browser checks pass; a real Android/iPhone keyboard playtest is still pending.
 
 Incorrect and extra letters appear red without locking the caret. **Space** advances a nonempty word even when it is incomplete or incorrect. **Backspace** edits the current word; from an empty word it can reopen the immediately previous incorrect word. Completed correct words stay committed. **Ctrl+Backspace** (also Alt+Backspace) clears the editable word.
 
@@ -47,7 +49,7 @@ The local server is playable on your machine immediately. On the same network, f
 
 For internet play, the release architecture serves the website and assets on **Vercel**, with one **Render Docker service** running the authoritative Socket.IO game server. Every player on the Vercel website connects to that same backend. [Deployment instructions](docs/DEPLOYMENT.md) cover the included `vercel.json`, `render.yaml` and environment settings.
 
-The selected Render free service can sleep when idle, so the first connection after inactivity may take longer. A backend restart clears rooms; players must rejoin. The local setup remains a single server with no cloud configuration required.
+The Render free service sleeps when idle; waking it can take 50 seconds or longer. A backend restart clears rooms; players must rejoin. The local setup remains a single server with no cloud configuration required.
 
 For a temporary online friend test from this computer, start the game and run **Share Online.cmd**. Share the HTTPS address it prints and keep both terminals open. [Temporary sharing instructions](docs/SHARING.md) explain the included local Cloudflare utility and its lifetime.
 
@@ -68,7 +70,7 @@ npm test
 npm run build
 ```
 
-All **73 automated tests** and the production build passed on 17 October. These include nine audio lifecycle tests and six deployment network tests covering exact frontend origins, rejected origins, WebSocket and polling connections, and shared authoritative race progress. Earlier browser checks decoded all eleven audio clips, verified sound controls, and completed the typing flow and a full 265-character six-rider race. These checks do not replace testing the final hosted URLs; results retain their dates and scope in the [verification guide](docs/VERIFICATION.md).
+All **87 automated tests** and the production build passed on 18 October 2026, including 14 native-keyboard input tests. Phone-size browser checks covered portrait, reduced-height and landscape gameplay. Hosted multiplayer checks passed on 17 October: two independent QA clients completed a private race through WebSocket and polling, recovered input after a disconnect, and agreed on the winner. Public matchmaking showed both clients plus four labelled AI riders with live progress. These are protocol-client checks, not a six-human or separate-device playtest. Results retain their dates and scope in the [verification guide](docs/VERIFICATION.md).
 
 ## Structure
 

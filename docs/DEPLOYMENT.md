@@ -1,6 +1,14 @@
 # Deploy Field Club
 
-The release uses **Vercel for the website and assets** and **one Render Docker service for multiplayer**. Both deploy from the private [GitHub repository](https://github.com/jayadeepmk21/field-club). Deployment URLs are added after they have been created and verified.
+The live release uses **Vercel for the website and assets** and **one Render Docker service for multiplayer**. Both are connected to `main` in the private [GitHub repository](https://github.com/jayadeepmk21/field-club) for automatic deployment.
+
+| Service | Live address | Configuration |
+| --- | --- | --- |
+| Website | [field-club.vercel.app](https://field-club.vercel.app) | Vite build, `dist/` output |
+| Game server | [field-club-server.onrender.com](https://field-club-server.onrender.com) | Free Docker service, Singapore, one instance |
+| Backend health | [API health](https://field-club-server.onrender.com/api/health) | JSON `ok: true` when the server is ready |
+
+The live settings are `VITE_GAME_SERVER_URL=https://field-club-server.onrender.com` on Vercel and `CLIENT_ORIGINS=https://field-club.vercel.app` on Render. Render ignores changes under `docs/**`, `README.md` and `work/**` for automatic builds. Source/configuration changes still deploy normally.
 
 The game server keeps rooms, matchmaking and authoritative race state in memory. It needs one long-running process with WebSocket and Socket.IO polling support. The Vercel deployment in this repository is a static Vite build; it does not run that process. Moving the current server into an autoscaled Socket.IO service would also require durable shared room state and coordinated ownership.
 
@@ -13,7 +21,7 @@ The game server keeps rooms, matchmaking and authoritative race state in memory.
 
 The Dockerfile builds the client and runs the production Node server as the unprivileged `node` user. Render supplies `PORT` and `RENDER_EXTERNAL_URL`; the server binds to `0.0.0.0`. The Render URL is automatically accepted as the backend's own browser origin.
 
-The free service may sleep when idle, making the first connection after inactivity slower. A process restart or deployment clears rooms, so connected players must rejoin. Keep one instance: increasing the count would split room codes and matchmaking until shared state, a Socket.IO adapter and polling session routing are implemented.
+The free service sleeps when idle; waking it can take 50 seconds or longer. A process restart or deployment clears rooms, so connected players must rejoin. Keep one instance: increasing the count would split room codes and matchmaking until shared state, a Socket.IO adapter and polling session routing are implemented.
 
 ## Vercel website
 
@@ -41,7 +49,9 @@ Browser origins are checked for both polling and WebSocket handshakes. A rejecte
 
 ## Confirm the hosted game
 
-Run `npm test` and `npm run build` before releasing. The current local checks pass **73 tests**, including cross-origin connections through both transports; hosted verification is a separate step.
+The phone update passed a production build and **87 tests** on 18 October 2026. Hosted multiplayer checks passed on 17 October: backend health, exact-origin acceptance and unlisted-origin rejection, decoded model integrity, a completed private race through WebSocket and polling, input-preserving reconnect, consistent winner, and public matchmaking with two QA clients plus four labelled AI. See [verification evidence](VERIFICATION.md) for scope. These checks used independent protocol clients, not separate physical devices; the phone input update also needs a real-device keyboard check.
+
+For a subsequent release, run `npm test` and `npm run build`, then repeat hosted checks:
 
 Open the Vercel URL on two devices, ideally on different networks. Check that the website, 3D characters and audio load, then create and join the same private room. Ready both players and complete a race, confirming countdown, immediate typing, shared progress, finish order and results. Repeat public matchmaking and briefly disconnect/reconnect one player. Confirm `/api/health` on Render and inspect deployment logs if connections fail.
 

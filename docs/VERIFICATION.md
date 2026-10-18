@@ -1,8 +1,27 @@
 # Verify playable behavior
 
-## Current build — 17 October 2026
+## Phone input and layout — 18 October 2026
 
-The audio and word-based typing build has **67 passing automated tests**: nine audio lifecycle tests plus the existing 58 typing/gameplay/render/asset checks. The final production build passed on 17 October, including the home-audio synchronization adjustment. The website, countryside scene, models and room flows are retained. The local production address is [localhost:3000](http://localhost:3000); current process identities are in `work/run/processes.json`. All previous public URLs are historical/offline; no new tunnel is running.
+The update passed **87 tests** and a production build. Fourteen native-input tests cover single letters, mistakes, Space, Backspace, word deletion, cumulative composition, repeated composition completion, non-cancelable events, input-only fallback, hardware/native duplicate prevention, and rejected paste, suggestions and bulk edits. These exercise the real shared typing rules using event fixtures; they are not physical phone tests.
+
+An isolated browser practice race was checked at 390×844, 390×480, 320×568 and 844×390. The passage and typing panel stayed inside the viewport without horizontal overflow. Nine individual keyboard events advanced exactly two words (`a gentle `) and earned the expected distance. The reduced-height check approximates available keyboard space; it does not open an actual Android/iOS software keyboard. Real-device keyboard behavior remains to be confirmed.
+
+## Hosted multiplayer checks — 17 October 2026
+
+The deployed build passed **73 automated tests** and the production build on 17 October 2026: the audio/typing suite's 67 checks plus six deployment network checks. The live website is [field-club.vercel.app](https://field-club.vercel.app), backed by [field-club-server.onrender.com](https://field-club-server.onrender.com). Both deploy from the private [GitHub repository](https://github.com/jayadeepmk21/field-club). Earlier temporary tunnel URLs below are historical/offline.
+
+`work/run/live-deployment-verification.json` records successful checks from **17 October 2026, 12:00–12:02 UTC** against those hosted URLs:
+
+- Backend health returned `ok: true`; the exact Vercel origin was accepted and an unlisted origin was blocked.
+- The public model decoded to 6,510,456 bytes with SHA256 `ff851098bfaba8093a0a53da76426b739df34588e088899d1b2f8df109435026`, matching the published asset. This request used identity encoding.
+- Two independent QA clients used WebSocket and polling in one private room. A synchronized countdown preceded a full 267-character race; wrong-letter continuation, Backspace correction and live opponent progress passed. Rejoining after 15.771 seconds preserved input and sequence state. Both clients agreed on the winner; the finishing client recorded 44 WPM and 99% accuracy.
+- Public matchmaking retained both QA clients, waited the eight-second AI grace, filled the remaining four seats with labelled AI and started automatically. Human and AI progress changed live.
+- Across 272 accepted key samples, server acknowledgement averaged 121ms, with a 136ms p95 and a 532ms maximum. This is one network-client run, not physical key-to-pixel latency or a mobile performance measurement.
+- Connected QA clients left their rooms and all QA sockets were disconnected. No session tokens or room codes were written to the report.
+
+These cloud checks establish transport and authoritative game behavior with two independent protocol clients. They do not represent two real devices, a six-human race, or mobile touch-keyboard testing. The free Render backend can take 50 seconds or longer to wake after inactivity; restarts reset in-memory rooms. The deployment configuration and service limits are described in [deployment](DEPLOYMENT.md).
+
+The earlier audio-only revision passed 67 tests. Its browser checks below retain their original scope and dates. The website, countryside scene, models and room flows are retained. The local production address is [localhost:3000](http://localhost:3000); local process identities are recorded in `work/run/processes.json`.
 
 Verified by those tests:
 
@@ -30,6 +49,7 @@ Verified by those tests:
 - Renderer regressions cover transient stalls, gradual pressure/recovery, compositor frame-rate caps, instance placement/colour preservation and transformed static batching. The new cases preserve or recover image quality when cheap render work is paired with 1 Hz callback throttling, while sustained expensive work still lowers quality.
 - Asset-delivery tests cover compressed representation negotiation, decoded model integrity, identity fallback, GET/HEAD behavior and missing-API handling without an HTML fallback.
 - Audio tests exercise gesture unlock, one-time buffer decoding, four-job loading concurrency, progress-driven hoofbeats/idle stop, mute and hidden-tab cleanup, master-volume routing, zero volume, disconnected scenes, bounded rapid-input voices, download failure handling and invalidation of late/muted cues.
+- Deployment network tests cover exact frontend origins, rejected origins, WebSocket and polling connections, and shared authoritative race progress.
 
 The new audio assets are eleven downloaded CC0 clips totalling **598,377 bytes**, served locally. `docs/AUDIO-CREDITS.md` records the source licenses and `work/audio/download-manifest.json` records hashes, formats and byte identity. Offline format/hash checks passed. The actual browser decoded all eleven Ogg/MP3 clips into a real AudioContext with an empty failed list. A controlled practice race started ready/click/key/error cues, three countdown ticks, one start cue, movement-driven gallop and exactly one server-confirmed finish cue. Idle stopped gallop while birds continued; the practice result had 98% accuracy.
 
@@ -89,7 +109,7 @@ An earlier production build passed public HTTPS and WebSocket verification at an
 
 The previously validated `public/assets/racehorse.glb` was **5,087,688 bytes**, with **175,948 aggregate triangles across the six crew variants, 34 materials and 16 bones**, plus `Idle` and `Gallop` animations. A fresh import reported no issues, degenerate faces, zero-length edges or invalid vertices. The runtime clone check confirmed independent clones and motion across fifteen animated bones. Those measurements apply to that asset revision, which is superseded by the refined GLB described above.
 
-The historical evidence above covered 44 tests and the former public AI transport race; the word-based typing build later passed 58 and the current audio suite passed 67. Earlier browser/public evidence covers six simultaneous protocol clients, two independent browser clients, and two public HTTP/WSS transport clients. It does not represent a six-human race on separate devices. Broad GPU/device compatibility and Docker container execution are unverified; the Docker daemon was unavailable. Prior art reports are historical evidence under `work/design-history/`. Persistent hosting and the future game modes remain separate work.
+The historical evidence above covered 44 tests and the former public AI transport race; the word-based typing build later passed 58 and the audio suite passed 67. The deployed build passed 73, including network checks, and its live cloud checks are recorded at the top of this guide. Earlier browser/public evidence covers six simultaneous protocol clients, two independent browser clients, and two public HTTP/WSS transport clients. It does not represent a six-human race on separate devices. Broad GPU/device compatibility remains unverified. Local Docker execution was unavailable during earlier checks; the live Render release now runs the Docker service. Prior art reports are historical evidence under `work/design-history/`. Fighting, obstacle courses and survival remain future work.
 
 ## Automated checks
 
