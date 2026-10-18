@@ -81,3 +81,14 @@ test('small static meshes still share one draw while retaining transformed geome
   const zRanges=environment.children.map((part)=> { part.geometry.computeBoundingBox(); return [part.geometry.boundingBox.min.z,part.geometry.boundingBox.max.z]; });
   assert.deepEqual(zRanges,[[-168.5,-3.5]]);
 });
+
+test('camera-controlled gate headers remain independently hideable after environment batching',()=> {
+  const environment=new THREE.Group(),material=new THREE.MeshStandardMaterial(),geometry=new THREE.BoxGeometry(1,1,1);
+  const header=new THREE.Mesh(geometry,material); header.userData.cameraOccluder=true; environment.add(header);
+  environment.add(new THREE.Mesh(geometry,material),new THREE.Mesh(geometry,material));
+  RaceWorld.prototype.batchStaticEnvironment.call({environment});
+  assert.equal(header.parent,environment,'the chase camera must retain the original gate mesh');
+  assert.equal(environment.children.length,2,'the other static pieces still batch together');
+  header.visible=false;
+  assert.equal(environment.children.filter(object=>object.visible).length,1);
+});

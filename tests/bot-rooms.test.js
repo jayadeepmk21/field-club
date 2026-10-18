@@ -62,6 +62,41 @@ async function type(client, passage) {
   }
 }
 
+test('a human finisher gets an immediate final result and rematch without waiting for AI', async (t) => {
+  const f=await fixture(t,{botThinkingMs:60000});
+  const host=await f.join('private');
+  await action(host.socket,'room:bots',{enabled:true});
+  await ready(host); await action(host.socket,'race:start');
+  await until(()=>host.state.status==='racing');
+  await type(host,'cat');
+  await until(()=>host.state.status==='finished','immediate human result');
+  assert.equal(host.state.winnerId,host.playerId);
+  assert.equal(host.state.finishReason,'humans-finished');
+  assert.ok(host.state.players.filter(player=>player.isBot).every(player=>player.finishedAt===null && player.dnf && player.progress===0));
+  const response=await action(host.socket,'race:rematch');
+  assert.equal(response.ok,true);
+  assert.equal(response.room.status,'waiting');
+  assert.equal(response.room.botCount,5);
+});
+
+test('one human crossing the line never ends another human’s active race', async (t) => {
+  const f=await fixture(t,{botThinkingMs:60000});
+  const host=await f.join('private');
+  const guest=await f.join('private',{code:host.state.code});
+  await action(host.socket,'room:bots',{enabled:true});
+  await ready(host); await ready(guest); await action(host.socket,'race:start');
+  await until(()=>host.state.status==='racing');
+  await type(host,'cat');
+  await until(()=>guest.state.players.find(player=>player.id===host.playerId).finishedAt!==null);
+  assert.equal(guest.state.status,'racing');
+  assert.equal(guest.state.players.find(player=>player.id===guest.playerId).dnf,false);
+  assert.equal((await action(host.socket,'race:rematch')).ok,false);
+  await type(guest,'cat');
+  await until(()=>guest.state.status==='finished');
+  assert.equal(guest.state.winnerId,host.playerId);
+  assert.equal(guest.state.finishReason,'humans-finished');
+});
+
 test('public AI waits for a ready human and never types before the race starts', async (t) => {
   const f = await fixture(t, { publicStartDelayMs: 100, countdownMs: 100 });
   const human = await f.join('public');

@@ -9,6 +9,7 @@ import { NativeTypingInput } from './mobile-input.js';
 import { createGameConnectionConfig } from './network-config.js';
 import { CHARACTERS } from '../shared/characters.js';
 import { typingViewportShift } from './typing-viewport.js';
+import { raceResultView } from './race-view.js';
 
 const $ = (id) => document.getElementById(id);
 const icons = { ArrowLeft, ArrowRight, ArrowUpRight, Check, Copy, Flag, Keyboard, Layers, LogIn, LogOut, Monitor, Plus, Radio, RotateCcw, SlidersHorizontal, Sparkles, Sunset, Trophy, Users, UsersRound, Volume2, VolumeX, X, Zap };
@@ -21,7 +22,8 @@ if (!colors.some(c => c[0] === color)) color = colors[0][0];
 let character = storage.get('character','woody');
 if (!CHARACTERS.some(c => c.id === character)) character = 'woody';
 let room = null, selfId = null, token = session.get('token'), seq = 0, screen = 'home', offset = 0, world = null, lastStatus = null;
-let joining = false, toastTimer, lastCountdown, finishSound = false;
+let joining = false, replaying = false, toastTimer, lastCountdown, finishSound = false;
+let resultsKey = '';
 let worldPromise = null, appDisposed = false, typingNoticeTimer = null, pendingResume = false;
 let passageKey = '', passageWords = [], passageNodes = [], passageSignatures = new Map(), passageCursor = '', standingsKey = '';
 let typingLayoutDirty = true, caretFrame = null, capsLock = false;
@@ -187,7 +189,11 @@ function showScreen(next) {
   syncViewport();
   syncAudioScene();
   if (changed) {
-    requestAnimationFrame(() => world?.resize());
+    if (next === 'results') {
+      $('results-content').scrollTop = 0;
+      $('results-title').focus({ preventScroll:true });
+    }
+    world?.resize();
   }
 }
 function renderColors() {
@@ -341,13 +347,19 @@ function renderTyping() {
 }
 function renderResults() {
   const local = me(), players = sortedPlayers(), index = players.findIndex(p=>p.id===selfId), isHost = room.hostId === selfId;
+  const view = raceResultView(room, selfId);
+  const key = JSON.stringify([roundKey(),room.status,room.hostId,room.winnerId,replaying,players.map(p=>[p.id,p.name,p.character,p.color,p.finishedAt,p.dnf,p.wpm,p.accuracy,Math.round(p.progress*100)])]);
+  if (key === resultsKey) return;
+  resultsKey = key;
   $('results-kind').textContent = room.kind === 'practice' ? 'A GOOD PRACTICE RUN' : 'THE RESULTS / WILLOW PARK';
   $('results-title').textContent = local?.finishedAt ? room.kind === 'practice' ? 'You found your stride.' : room.winnerId === selfId ? 'First past the post.' : `A ${index===1?'second':index===2?'third':`${index+1}th`}-place finish.` : 'Another day, another ride.';
   $('results-subtitle').textContent = local?.finishedAt ? room.kind==='practice' ? 'Ready to bring that pace to the field?' : `${players[0]?.name || 'A rider'} crossed the line first. There’s always another race.` : 'Time is up. Take a breath, then find your stride again.';
+  if (view.fieldRacing) $('results-subtitle').textContent = `Your finish is saved. ${view.remaining} rider${view.remaining === 1 ? ' is' : 's are'} still racing.${room.kind === 'private' ? ' The next round opens when the field finishes.' : ' You can play again now.'}`;
+  else if (room.kind === 'private' && !isHost) $('results-subtitle').textContent += ' Your host can open the next round.';
   $('result-stats').innerHTML = `<div class="result-stat"><b>${local?.wpm || 0}</b><span>WORDS PER MINUTE</span></div><div class="result-stat"><b>${local?.accuracy ?? 100}%</b><span>ACCURACY</span></div><div class="result-stat"><b>${local?.finishedAt ? ((local.finishedAt-room.startsAt)/1000).toFixed(1)+'s' : Math.round((local?.progress||0)*100)+'%'}</b><span>${local?.finishedAt?'FINISH TIME':'PASSAGE COMPLETED'}</span></div>`;
-  $('results-rows').innerHTML = players.map((p,i) => `<div class="results-row ${p.id===selfId?'self':''}"><span class="result-racer"><span class="rank">${p.finishedAt ? i+1 : '–'}</span>${avatar(p)}<b>${escape(p.name)}${p.id===selfId?' (you)':''}${aiBadge(p)}</b></span><span>${p.wpm}</span><span>${p.accuracy}%</span><span>${p.finishedAt != null ? `${((p.finishedAt-room.startsAt)/1000).toFixed(1)}s` : 'DNF · '+Math.round(p.progress*100)+'%'}</span></div>`).join('');
-  $('rematch').disabled = !isHost;
-  $('rematch').innerHTML = `<i data-lucide="rotate-ccw"></i>${isHost ? 'Ride again' : 'Waiting for host'}<i data-lucide="arrow-right"></i>`;
+  $('results-rows').innerHTML = players.map((p,i) => `<div class="results-row ${p.id===selfId?'self':''}"><span class="result-racer"><span class="rank">${p.finishedAt != null ? i+1 : '–'}</span>${avatar(p)}<b>${escape(p.name)}${p.id===selfId?' (you)':''}${aiBadge(p)}</b></span><span>${p.wpm}</span><span>${p.accuracy}%</span><span>${p.finishedAt != null ? `${((p.finishedAt-room.startsAt)/1000).toFixed(1)}s` : `${view.fieldRacing && !p.dnf ? 'Racing' : 'DNF'} · ${Math.round(p.progress*100)}%`}</span></div>`).join('');
+  $('rematch').disabled = replaying || !view.replay;
+  $('rematch').innerHTML = `<i data-lucide="rotate-ccw"></i>${replaying ? 'Joining…' : 'Play again'}<i data-lucide="arrow-right"></i>`;
   refreshIcons();
 }
 function receiveRoom(snapshot) {
@@ -364,16 +376,19 @@ function receiveRoom(snapshot) {
   world?.setProgress(visualPlayers(),selfId);
   world?.setPhase(room.status);
   world?.setFocus?.(room.status === 'waiting' ? 'lobby' : 'race');
+  if (local.finishedAt != null && !finishSound) { finishSound = true; audio.play('finish'); }
   if (room.status === 'waiting') {
     showScreen('lobby'); lobbyRender();
   } else if (room.status === 'countdown' || room.status === 'racing') {
-    showScreen('race');
+    const resultView = raceResultView(room, selfId);
+    showScreen(resultView.visible ? 'results' : 'race');
     $('race-kind').textContent = room.kind === 'practice' ? 'SOLO PRACTICE' : 'LIVE DERBY';
     $('race-room-label').textContent = `${room.kind.toUpperCase()} / ${room.code || room.id.slice(0,6).toUpperCase()}`;
     $('countdown').classList.toggle('hidden', room.status !== 'countdown');
     if (room.status === 'countdown' && previous !== 'countdown') { seq = 0; finishSound = false; lastCountdown = null; }
-    renderStandings(); renderTyping();
-    if (room.status === 'racing' && previous !== 'racing') { audio.play('go'); focusTyping(); }
+    if (resultView.visible) renderResults();
+    else { renderStandings(); renderTyping(); }
+    if (room.status === 'racing' && previous !== 'racing' && !resultView.visible) { audio.play('go'); focusTyping(); }
   } else if (room.status === 'finished') {
     showScreen('results'); renderResults();
   }
@@ -441,8 +456,30 @@ async function join(kind, code, resume = false) {
   }
 }
 async function leave() {
-  try {if(socket.connected) await request('room:leave');} catch(error) {toast(error.message,true); return;}
+  try {if(socket.connected) await request('room:leave');} catch(error) {toast(error.message,true); return false;}
   clearSession(); showScreen('home'); previewRider();
+  return true;
+}
+async function playAgain() {
+  if (replaying || !room) return;
+  const action = raceResultView(room, selfId).replay;
+  if (!action) return;
+  replaying = true; renderResults();
+  try {
+    if (action === 'matchmake') {
+      const name = me().name;
+      if (!await leave()) return;
+      $('player-name').value = name;
+      if (await join('public')) {
+        const response = await request('player:ready', { ready:true });
+        if (response.room) receiveRoom(response.room);
+      }
+    } else {
+      const response = await request('race:rematch');
+      if (response.room) receiveRoom(response.room);
+    }
+  } catch(error) { toast(error.message,true); }
+  finally { replaying = false; if (room && screen === 'results') renderResults(); }
 }
 function canType() {
   return screen === 'race' && room?.status === 'racing' && me()?.finishedAt == null && $('loading').classList.contains('hidden') && world?.canvas.dataset.assetState === 'ready' && !document.querySelector('dialog[open]') && socket.connected;
@@ -520,7 +557,7 @@ $('copy-code').addEventListener('click',async()=>{try{await navigator.clipboard.
 $('ready-button').addEventListener('click',async()=>{try{audio.unlock();const response=await request('player:ready',{ready:!me()?.ready});if(response.room)receiveRoom(response.room);audio.play('ready');}catch(error){toast(error.message,true);}});
 $('fill-bots').addEventListener('change',async()=>{try{const response=await request('room:bots',{enabled:$('fill-bots').checked});if(response.room)receiveRoom(response.room);}catch(error){$('fill-bots').checked=Boolean(room?.botsEnabled);toast(error.message,true);}});
 $('start-button').addEventListener('click',async()=>{try{const response=await request('race:start');if(response.room)receiveRoom(response.room);}catch(error){toast(error.message,true);}});
-$('rematch').addEventListener('click',async()=>{try{const response=await request('race:rematch');if(response.room)receiveRoom(response.room);}catch(error){toast(error.message,true);}});
+$('rematch').addEventListener('click', playAgain);
 for(const id of ['leave-lobby','leave-race','back-home'])$(id).addEventListener('click',leave);
 $('brand').addEventListener('click',()=>{if(!room){showScreen('home');previewRider();}});
 $('how-button').addEventListener('click',()=>$('how-dialog').showModal());

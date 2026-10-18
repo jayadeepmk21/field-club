@@ -194,7 +194,11 @@ export async function createGameServer(options = {}) {
   function checkRaceComplete(room) {
     if (room.status !== 'racing') return;
     const active = [...room.players.values()].filter((player) => !player.retired);
-    if (room.mode.isRoundComplete(active, room)) finishRace(room, 'all-finished');
+    if (room.mode.isRoundComplete(active, room)) { finishRace(room, 'all-finished'); return; }
+    const humans = active.filter(player => !player.isBot);
+    if (room.mode.finishAfterHumans && humans.length && humans.every(player => room.mode.isPlayerFinished(player.typing))) {
+      finishRace(room, 'humans-finished');
+    }
   }
 
   function canStart(room) {

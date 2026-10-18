@@ -13,6 +13,7 @@ export const RaceMode = Object.freeze({
   snapshotInput: cloneTypingState,
   isPlayerFinished: (state) => state.finishedAt !== null,
   isRoundComplete: (players) => players.every((player) => player.typing.finishedAt !== null),
+  finishAfterHumans: true,
   winnerId: (room) => room.finishOrder[0] ?? null,
   rankPlayers(players, room) {
     return [...players].sort((a, b) => {

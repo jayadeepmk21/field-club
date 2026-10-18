@@ -7,6 +7,7 @@ import { createJayfrontForest } from './jayfront-vegetation.js';
 import { terrainHeight, createCountrysideLandscape, createCountrysideMeadow, createCourseTurf, createCourseStripeMaterial } from './countryside-ground.js';
 import { createCountrysideVillage } from './countryside-village.js';
 import { COUNTRY_PALETTE as COUNTRY } from './countryside-layout.js';
+import { raceCameraFrame, gateBlocksRider } from './race-view.js';
 
 const ROUTE = 650;
 const PALETTE = ['#6b8059', '#c59155', '#6d87a0', '#bd7363', '#92789b', '#e8dfc8'];
@@ -50,7 +51,7 @@ export class RaceWorld {
     this.clock = new THREE.Clock();
     this.renderStats = { since: performance.now(), frames: 0, workMs: 0, calls: 0, triangles: 0, shadowCalls: 0, shadowTriangles: 0, shadowFrames: 0 };
     this.renderBudget = new RenderBudget(); this.adaptiveTier=0; this.nextShadowAt=0;
-    this.lodSections=[]; this.forestWind={value:0};
+    this.lodSections=[]; this.courseHeaders=[]; this.forestWind={value:0}; this.raceCameraNeedsSnap=false;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -169,8 +170,10 @@ export class RaceWorld {
       group.add(mesh(new THREE.SphereGeometry(.36, 12, 8), white, side * 12.8, 5.5, 0));
       group.add(mesh(new THREE.BoxGeometry(.9, .28, .9), green, side * 12.8, .14, 0)); this.addFlag(side * 13.7, 5.0, z, side === 1 ? '#d7aa67' : '#799375');
     }
-    group.add(mesh(new THREE.BoxGeometry(25.8, .58, .35), green, 0, 4.9, 0));
-    const sign = this.textSign(finish ? 'THE FINISH' : 'WILLOW PARK', '#f3ebd7', '#3f5943', 768, 128, 6.9, 1.15); sign.position.set(0, 4.9, .22); group.add(sign); this.environment.add(group);
+    const crossbar = mesh(new THREE.BoxGeometry(25.8, .58, .35), green, 0, 4.9, 0);
+    const sign = this.textSign(finish ? 'THE FINISH' : 'WILLOW PARK', '#f3ebd7', '#3f5943', 768, 128, 6.9, 1.15); sign.position.set(0, 4.9, .22);
+    for (const part of [crossbar,sign]) { part.userData.cameraOccluder=true; group.add(part); }
+    this.courseHeaders.push({z,parts:[crossbar,sign]}); this.environment.add(group);
   }
 
   addFlag(x, y, z, color) {
@@ -222,7 +225,7 @@ export class RaceWorld {
     }
     this.environment.updateMatrixWorld(true); const buckets=new Map();
     for (const section of this.lodSections||[]) section.center.applyMatrix4(section.part.matrixWorld);
-    this.environment.traverse((object)=> { if (!object.isMesh||object.isInstancedMesh||Array.isArray(object.material)) return; const key=object.material.uuid; if (!buckets.has(key)) buckets.set(key,[]); buckets.get(key).push(object); });
+    this.environment.traverse((object)=> { if (!object.isMesh||object.isInstancedMesh||object.userData.cameraOccluder||Array.isArray(object.material)) return; const key=object.material.uuid; if (!buckets.has(key)) buckets.set(key,[]); buckets.get(key).push(object); });
     for (const objects of buckets.values()) {
       if (objects.length<2||objects[0].material.transparent) continue;
       const geometries=objects.map((object)=> {
@@ -312,11 +315,15 @@ export class RaceWorld {
 
   setPhase(status) {
     this.phase=status;
-    if (['racing','race','countdown','finished','results'].includes(status)) this.focus='race'; else if (status==='waiting') this.focus='lobby';
+    if (['racing','race','countdown','finished','results'].includes(status)) this.setFocus('race'); else if (status==='waiting') this.setFocus('lobby');
     if (['lobby','waiting','idle'].includes(status)) for (const racer of this.players.values()) { racer.target=racer.progress=0; racer.velocity=0; }
   }
 
-  setFocus(focus) { this.focus=['home','lobby','race'].includes(focus)?focus:'home'; }
+  setFocus(focus) {
+    const next=['home','lobby','race'].includes(focus)?focus:'home';
+    if (next==='race' && this.focus!=='race') this.raceCameraNeedsSnap=true;
+    this.focus=next;
+  }
 
   setQuality(quality) {
     this.quality=quality==='low'?'low':'high'; this.renderBudget.reset(); this.adaptiveTier=0; this.applyRenderBudget();
@@ -333,6 +340,16 @@ export class RaceWorld {
 
   resize() {
     if (this.disposed) return; const rectangle=this.canvas.getBoundingClientRect(),width=Math.max(1,rectangle.width),height=Math.max(1,rectangle.height);
+    let top=12,bottom=height-12;
+    if (this.focus==='race' && document.body.dataset.screen==='race') {
+      const panel=document.getElementById('typing-panel')?.getBoundingClientRect();
+      if (panel?.height) bottom=panel.top-rectangle.top-12;
+      for (const selector of ['.timer','.leaderboard']) {
+        const hud=document.querySelector(selector)?.getBoundingClientRect();
+        if (hud?.height && hud.left<rectangle.left+width*.65 && hud.right>rectangle.left+width*.35) top=Math.max(top,hud.bottom-rectangle.top+12);
+      }
+    }
+    this.raceFrame=raceCameraFrame({width,height,top,bottom});
     this.camera.aspect=width/height; this.camera.updateProjectionMatrix(); this.renderer.setSize(width,height,false);
   }
 
@@ -350,17 +367,21 @@ export class RaceWorld {
       if (racer.group.visible) { racer.idle?.setEffectiveWeight(1-galloping); racer.gallop?.setEffectiveWeight(galloping); if (racer.gallop) racer.gallop.timeScale=.9+clamp(racer.velocity/20,0,.5); racer.mixer?.update(dt); }
       racer.label.visible=this.focus==='race'||(this.focus==='lobby'&&racer.id!==this.selfId);
     }
-    const self=this.players.get(this.selfId)||this.players.values().next().value,distance=raceView&&self?self.progress*ROUTE:0,x=raceView&&self?self.group.position.x:0;
+    const self=this.players.get(this.selfId)||this.players.values().next().value;
+    if (raceView && this.raceCameraNeedsSnap) for (const racer of this.players.values()) racer.group.position.x=(racer.lane-2.5)*3.5;
+    const distance=raceView&&self?self.progress*ROUTE:0,x=raceView&&self?self.group.position.x:0;
     if (raceView) {
-      let packCount=0,packX=0; for (const racer of this.players.values()) if (Math.abs(racer.group.position.z+distance)<16) { packCount+=1; packX+=racer.group.position.x; }
-      if (packCount>=4) {
-        const center=packX/packCount;
-        this.targetCamera.set(center,6.2,15.5-distance); this.targetLook.set(center,-.4,-6-distance);
-      } else { this.targetCamera.set(x*.7,5.35,11.8-distance); this.targetLook.set(x*.8,-.55,-7.5-distance); }
+      const frame=this.raceFrame;
+      this.targetCamera.set(x,frame.elevation,frame.distance-distance); this.targetLook.set(x,frame.lookHeight,-distance);
+      this.camera.setViewOffset(frame.width,frame.height,0,frame.offsetY,frame.width,frame.height);
     }
-    else if (this.focus==='lobby') { this.targetCamera.set(12.8,7.1,16.5); this.targetLook.set(1.3,1.15,-3); }
-    else { this.targetCamera.set(4.8+Math.sin(time*.08)*.09,2.9,5.5); this.targetLook.set(0,1.4,0); }
-    const smoothing=1-Math.exp(-dt*5.2); this.camera.position.lerp(this.targetCamera,smoothing); this.lookAt.lerp(this.targetLook,smoothing); this.camera.lookAt(this.lookAt);
+    else {
+      this.camera.clearViewOffset();
+      if (this.focus==='lobby') { this.targetCamera.set(12.8,7.1,16.5); this.targetLook.set(1.3,1.15,-3); }
+      else { this.targetCamera.set(4.8+Math.sin(time*.08)*.09,2.9,5.5); this.targetLook.set(0,1.4,0); }
+    }
+    const smoothing=raceView&&this.raceCameraNeedsSnap?1:1-Math.exp(-dt*5.2); this.camera.position.lerp(this.targetCamera,smoothing); this.lookAt.lerp(this.targetLook,smoothing); this.camera.lookAt(this.lookAt); this.raceCameraNeedsSnap=false;
+    for (const header of this.courseHeaders) for (const part of header.parts) part.visible=!raceView||!gateBlocksRider(header.z,this.camera.position.z,-distance);
     for (const section of this.lodSections) section.part.geometry=this.camera.position.distanceToSquared(section.center)>120*120?section.far:section.near;
     this.sun.position.set(x-20,32,16-distance); this.sun.target.position.set(x,0,-distance);
     const shadowFrame=this.renderer.shadowMap.enabled&&frameStarted>=this.nextShadowAt;

@@ -1,5 +1,15 @@
 # Verify playable behavior
 
+## Finish, camera and result actions — 19 October 2026
+
+All **103 automated tests and the production build passed**. Seven new regression checks cover immediate completion when all humans finish ahead of AI, preserving another human's active race, personal result visibility, public replay without host ownership, all six lanes at five camera viewports, gate occlusion, and retaining independently hideable gate headers through environment batching.
+
+The client now shows an authoritative personal finish immediately while remaining human racers continue. Public **Play again** joins a fresh ready matchmaking queue. Private rematches retain host control, and a round ends as soon as all humans finish rather than waiting for unfinished AI. Unfinished humans are labelled Racing while the round remains active; DNF is reserved for an ended round or retired player.
+
+Local browser checks used the real game with a short `cat dog sun` server fixture. A six-rider private race showed the local horse at the starting line at 390×740 and 390×360. A human win opened results immediately with AI still at zero, and Play again returned to the same private lobby. Back returned home. Public Play again changed the room/session and readied the rider in the fresh queue. These fixture checks are functional checks, not measurements of normal passage completion time or human typing ability.
+
+At 390×360 and 320×568, result content scrolls independently above two visible 48px buttons. DOM bounds confirmed both Play again and Back stay inside the viewport with no horizontal overflow. Camera projection tests cover 1920×1080, 390×740, 320×568, 390×360 and 740×360, all six lanes and start, mid-course and finish positions. Phone-size browser fixtures do not emulate a particular physical phone or its native keyboard.
+
 ## Loading and mobile visibility release — 18 October 2026
 
 All **96 tests and the final production build passed**. Six new tests cover one-, two- and three-line passage views, partial heights, keyboard shrinking, width reflow, fractional geometry and temporarily missing dimensions. Release `3e5c790bea5ab3e97dbf63040f25da2a27f1a41c` reached Vercel READY (`dpl_HXFwxhF6aBzFipFU1xv6pw1vbmxV`) and Render LIVE (`dep-dbafifqvcj2c73a66m1g`, approximately 40 seconds). The 90- and 87-test release evidence below remains historical.
