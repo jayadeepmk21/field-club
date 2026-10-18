@@ -1,7 +1,6 @@
 import './style.css';
 import { io } from 'socket.io-client';
 import { createIcons, ArrowLeft, ArrowRight, ArrowUpRight, Check, Copy, Flag, Keyboard, Layers, LogIn, LogOut, Monitor, Plus, Radio, RotateCcw, SlidersHorizontal, Sparkles, Sunset, Trophy, Users, UsersRound, Volume2, VolumeX, X, Zap } from 'lucide';
-import { RaceWorld } from './world.js';
 import { GameAudio } from './audio.js';
 import { TypingPrediction } from '../shared/prediction.js';
 import { getTypingWords, getTypingCursor } from '../shared/typing.js';
@@ -9,6 +8,7 @@ import { wordLetterStates, wordDisplayState } from './typing-display.js';
 import { NativeTypingInput } from './mobile-input.js';
 import { createGameConnectionConfig } from './network-config.js';
 import { CHARACTERS } from '../shared/characters.js';
+import { typingViewportShift } from './typing-viewport.js';
 
 const $ = (id) => document.getElementById(id);
 const icons = { ArrowLeft, ArrowRight, ArrowUpRight, Check, Copy, Flag, Keyboard, Layers, LogIn, LogOut, Monitor, Plus, Radio, RotateCcw, SlidersHorizontal, Sparkles, Sunset, Trophy, Users, UsersRound, Volume2, VolumeX, X, Zap };
@@ -22,11 +22,12 @@ let character = storage.get('character','woody');
 if (!CHARACTERS.some(c => c.id === character)) character = 'woody';
 let room = null, selfId = null, token = session.get('token'), seq = 0, screen = 'home', offset = 0, world = null, lastStatus = null;
 let joining = false, toastTimer, lastCountdown, finishSound = false;
+let worldPromise = null, appDisposed = false, typingNoticeTimer = null, pendingResume = false;
 let passageKey = '', passageWords = [], passageNodes = [], passageSignatures = new Map(), passageCursor = '', standingsKey = '';
 let typingLayoutDirty = true, caretFrame = null, capsLock = false;
 const connection = createGameConnectionConfig(import.meta.env.VITE_GAME_SERVER_URL);
 const socket = io(connection.url, connection.options);
-const audio = new GameAudio(storage.get('sound','true') !== 'false', {
+const audio = new GameAudio(true, {
   volume:Number(storage.get('sound-volume','0.65')),
   onState:state=> { $('sound-button').dataset.audioState = JSON.stringify(state); },
 });
@@ -35,10 +36,10 @@ const touchKeyboard = window.matchMedia('(pointer: coarse)');
 const typingInput = new NativeTypingInput($('race-input'), {
   isActive:canType,
   sendKey:dispatchTypingKey,
-  onBlocked:()=>toast('Type one letter at a time. Paste and word suggestions are disabled during races.'),
+  onBlocked:notifyTypingBlocked,
 });
 let viewportWidth = window.innerWidth, viewportHeight = window.innerHeight;
-$('player-name').value = storage.get('name', 'Rider');
+$('player-name').value = '';
 $('quality').value = storage.get('quality', 'high');
 $('sound-toggle').checked = audio.enabled;
 
@@ -69,6 +70,78 @@ function toast(message, error = false) {
   $('toast').textContent = message; $('toast').classList.toggle('error', error); $('toast').classList.remove('hidden');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.add('hidden'), 4300);
 }
+function notifyTypingBlocked() {
+  const message = $('typing-status-message');
+  if (!message || !canType()) return;
+  clearTimeout(typingNoticeTimer);
+  message.textContent = 'Type letter by letter';
+  message.parentElement.classList.add('input-notice');
+  typingNoticeTimer = setTimeout(() => {
+    message.textContent = 'FIND YOUR STRIDE';
+    message.parentElement.classList.remove('input-notice');
+  }, 2600);
+}
+function loadingStage(index, message) {
+  $('loading-message').textContent = message;
+  $('loading').dataset.stage = String(index);
+  document.querySelectorAll('.loading-step').forEach((step, i) => {
+    step.dataset.state = i < index ? 'done' : i === index ? 'active' : 'waiting';
+  });
+}
+function waitForConnection() {
+  if (socket.connected) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const finish = () => { clearTimeout(timeout); socket.off('connect', connected); };
+    const connected = () => { finish(); resolve(); };
+    const timeout = setTimeout(() => { finish(); reject(new Error('The paddock is taking longer to connect. Please try again.')); }, 65000);
+    socket.once('connect', connected);
+  });
+}
+function ensureWorld() {
+  if (worldPromise) return worldPromise;
+  loadingStage(0, 'Opening the gates to Willow Park…');
+  worldPromise = (async () => {
+    // Paint the preparation card before cached imports can begin heavy work.
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const { RaceWorld } = await import('./world.js');
+    if (appDisposed) throw new Error('The game has closed.');
+    loadingStage(1, 'Saddling your rider. A good run is almost here.');
+    const canvas = $('world');
+    canvas.classList.remove('hidden');
+    canvas.style.visibility = 'hidden';
+    await new Promise((resolve, reject) => {
+      world = new RaceWorld(canvas, { onReady: error => {
+        if (error) { reject(error); return; }
+        // Let the renderer draw the prepared horse before exposing play.
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          if (appDisposed) reject(new Error('The game has closed.'));
+          else resolve();
+        }));
+      }});
+      world.setQuality($('quality').value);
+      if (room && selfId) {
+        world.setPlayers(visualPlayers(), selfId);
+        world.setPhase(room.status);
+        world.setFocus?.(room.status === 'waiting' ? 'lobby' : 'race');
+      } else previewRider();
+    });
+    if (appDisposed) throw new Error('The game has closed.');
+    canvas.style.visibility = '';
+    $('course-preview').classList.add('hidden');
+    loadingStage(2, 'Finding your place at the paddock…');
+    return world;
+  })().catch(error => {
+    world?.dispose(); world = null; worldPromise = null;
+    $('world').classList.add('hidden');
+    $('course-preview').classList.remove('hidden');
+    if (!appDisposed) {
+      $('graphics-error').textContent = error.message;
+      $('graphics-error').classList.remove('hidden');
+    }
+    throw error;
+  });
+  return worldPromise;
+}
 function now() { return Date.now() + offset; }
 function me() { return room?.players.find(p => p.id === selfId); }
 function roundKey() { return room ? `${room.id}:${room.startsAt ?? 'waiting'}` : 'garage'; }
@@ -94,8 +167,16 @@ function request(event, payload = {}) {
 }
 function previewRider() {
   if (room) return;
-  world?.setPlayers([{id:'preview', name:$('player-name').value || 'Rider', color, character, progress:0, wpm:0}], 'preview');
+  world?.setPlayers([{id:'preview', name:$('player-name').value || 'Your rider', color, character, progress:0, wpm:0}], 'preview');
   world?.setPhase('waiting'); world?.setFocus?.('home');
+}
+function preparePreview() {
+  if (world?.canvas.dataset.assetState === 'ready') { previewRider(); return; }
+  $('graphics-error').classList.add('hidden');
+  $('loading').classList.remove('hidden');
+  void ensureWorld().then(previewRider).catch(error => toast(error.message, true)).finally(() => {
+    if (!joining) $('loading').classList.add('hidden');
+  });
 }
 function showScreen(next) {
   const changed = screen !== next; screen = next;
@@ -193,7 +274,7 @@ function layoutTypingCaret(cursor) {
   const previous = wordNode.children[cursor.letterIndex - 1];
   const x = wordNode.offsetLeft + (letter?.offsetLeft ?? (previous ? previous.offsetLeft + previous.offsetWidth : 0));
   const y = wordNode.offsetTop + (lineHeight - fontSize) / 2;
-  const shift = Math.max(0, wordNode.offsetTop - lineHeight);
+  const shift = typingViewportShift(wordNode.offsetTop, lineHeight, $('passage-window').clientHeight);
   // The caret lives in the moving text layer, so word scrolling moves both together.
   $('typing-caret').style.height = `${fontSize * 1.1}px`;
   $('typing-caret').style.transform = `translate(${x}px, ${y}px)`;
@@ -300,6 +381,7 @@ function receiveRoom(snapshot) {
   updateTimer();
 }
 function clearSession() {
+  pendingResume = false;
   room=null; selfId=null; token=null; lastStatus=null; seq=0; finishSound=false;
   session.set('token',null); session.set('room',null);
   prediction.reset('garage');
@@ -307,7 +389,8 @@ function clearSession() {
   audio.setScene({phase:'home',progress:0,finished:false});
 }
 async function join(kind, code, resume = false) {
-  if (joining) return false;
+  if (joining) { if (resume) pendingResume = true; return false; }
+  if (resume) pendingResume = false;
   let saved = null;
   if (resume) { try { saved = JSON.parse(session.get('room')); } catch {} }
   const name = (saved?.name || $('player-name').value).trim();
@@ -317,25 +400,52 @@ async function join(kind, code, resume = false) {
   joining = true;
   for(const id of ['matchmake','create-room','practice']) $(id).disabled=true;
   try {
-    audio.unlock(); storage.set('name',name);
+    audio.unlock();
+    $('graphics-error').classList.add('hidden');
+    $('loading').classList.remove('hidden');
+    // Reconnect the session promptly; fresh rooms wait until the horse is ready.
+    const preparation = ensureWorld().then(value => ({ value }), error => ({ error }));
+    if (!resume) {
+      const prepared = await preparation;
+      if (prepared.error) throw prepared.error;
+    }
+    await waitForConnection();
+    if (appDisposed) return false;
     const response = await request('room:join',{kind,name,color:joinColor,character:joinCharacter,code:code?.trim().toUpperCase(),token:resume?token:undefined});
     selfId=response.playerId; token=response.token; seq=response.lastSeq||0;
     session.set('token',token); session.set('room',JSON.stringify({kind,code:response.room.code,name,color:joinColor,character:joinCharacter}));
     receiveRoom(response.room);
-    if (resume) {seq=response.lastSeq||0;focusTyping();}
+    if (resume) {
+      const prepared = await preparation;
+      if (prepared.error) throw prepared.error;
+      // Snapshots can change while the scene prepares after a reconnect.
+      if (!room || room.id !== response.room.id || selfId !== response.playerId) return false;
+      world.setPlayers(visualPlayers(),selfId); world.setPhase(room.status);
+      world.setFocus?.(room.status === 'waiting' ? 'lobby' : 'race');
+    }
     return true;
   } catch(error) {
     toast(error.message,true);
     if (resume) {clearSession(); showScreen('home'); previewRider();}
     return false;
-  } finally {joining=false; for(const id of ['matchmake','create-room','practice']) $(id).disabled=false;}
+  } finally {
+    joining=false; $('loading').classList.add('hidden');
+    for(const id of ['matchmake','create-room','practice']) $(id).disabled=false;
+    if (pendingResume && token && socket.connected && !appDisposed) {
+      pendingResume = false;
+      queueMicrotask(() => {
+        try { const saved = JSON.parse(session.get('room')); if (saved && token) void join(saved.kind, saved.code, true); }
+        catch { clearSession(); }
+      });
+    } else if (resume) focusTyping();
+  }
 }
 async function leave() {
   try {if(socket.connected) await request('room:leave');} catch(error) {toast(error.message,true); return;}
   clearSession(); showScreen('home'); previewRider();
 }
 function canType() {
-  return screen === 'race' && room?.status === 'racing' && me()?.finishedAt == null && !document.querySelector('dialog[open]') && socket.connected;
+  return screen === 'race' && room?.status === 'racing' && me()?.finishedAt == null && $('loading').classList.contains('hidden') && world?.canvas.dataset.assetState === 'ready' && !document.querySelector('dialog[open]') && socket.connected;
 }
 function focusTyping(event) {
   // Mobile browsers open their keyboard only inside a direct user gesture.
@@ -373,7 +483,7 @@ function updateTimer() {
   }
 }
 function setSound(enabled) {
-  audio.setEnabled(enabled); storage.set('sound',enabled);
+  audio.setEnabled(enabled);
   if (enabled) audio.unlock();
   renderSoundControls();
 }
@@ -403,9 +513,9 @@ $('practice').addEventListener('click',()=>join('practice'));
 $('join-room').addEventListener('click',()=>{$('join-dialog').showModal();setTimeout(()=>$('join-code').focus(),0);});
 $('join-form').addEventListener('submit',async event=>{event.preventDefault(); if(await join('private',$('join-code').value)) $('join-dialog').close();});
 $('join-code').addEventListener('input',()=>{$('join-code').value=$('join-code').value.toUpperCase().replace(/[^A-Z0-9]/g,'');});
-$('player-name').addEventListener('input',()=>{storage.set('name',$('player-name').value);previewRider();});
-$('color-picker').addEventListener('click',event=>{const button=event.target.closest('[data-color]');if(button){color=button.dataset.color;storage.set('color',color);renderColors();previewRider();}});
-$('character-picker').addEventListener('click',event=>{const button=event.target.closest('[data-character]');if(button){character=button.dataset.character;storage.set('character',character);renderCharacters();previewRider();}});
+$('player-name').addEventListener('input',previewRider);
+$('color-picker').addEventListener('click',event=>{const button=event.target.closest('[data-color]');if(button){color=button.dataset.color;storage.set('color',color);renderColors();preparePreview();}});
+$('character-picker').addEventListener('click',event=>{const button=event.target.closest('[data-character]');if(button){character=button.dataset.character;storage.set('character',character);renderCharacters();preparePreview();}});
 $('copy-code').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(room.code);toast('Room code copied. Share it with your friends.');}catch{toast(`Your room code: ${room.code}`);}});
 $('ready-button').addEventListener('click',async()=>{try{audio.unlock();const response=await request('player:ready',{ready:!me()?.ready});if(response.room)receiveRoom(response.room);audio.play('ready');}catch(error){toast(error.message,true);}});
 $('fill-bots').addEventListener('change',async()=>{try{const response=await request('room:bots',{enabled:$('fill-bots').checked});if(response.room)receiveRoom(response.room);}catch(error){$('fill-bots').checked=Boolean(room?.botsEnabled);toast(error.message,true);}});
@@ -504,19 +614,6 @@ setInterval(updateTimer,100);
 setInterval(()=>{if(socket.connected){const start=performance.now();socket.timeout(3000).emit('server:ping',{},(error)=>{if(!error)$('ping').textContent=`${Math.round(performance.now()-start)} MS`;});}},5000);
 renderColors();renderCharacters();renderSoundControls();syncAudioScene();updateFocusHint();syncViewport();refreshIcons();
 setInterval(updateAudioStatus,1000);
-try {
-  world=new RaceWorld($('world'),{onReady:(error)=> {
-    $('loading').classList.add('hidden');
-    if (error) { $('graphics-error').textContent=error.message; $('graphics-error').classList.remove('hidden'); }
-  }});
-  world.setQuality($('quality').value);previewRider();
-  if(room && selfId) {world.setPlayers(room.players,selfId);world.setPhase(room.status);}
-} catch(error) {
-  console.error('3D world unavailable:',error);$('graphics-error').classList.remove('hidden');$('loading').classList.add('hidden');
-}
-setTimeout(()=> {
-  if (!$('loading').classList.contains('hidden')) $('loading').querySelector('p').textContent='Still loading the horses and toys…';
-},15000);
 window.addEventListener('resize',()=>{syncViewport();world?.resize();});
 window.visualViewport?.addEventListener('resize',syncViewport);
 window.visualViewport?.addEventListener('scroll',syncViewport);
@@ -526,4 +623,4 @@ new ResizeObserver(()=> {
   if (screen !== 'race' || caretFrame !== null) return;
   caretFrame = requestAnimationFrame(()=> { caretFrame = null; renderTyping(); });
 }).observe($('passage-window'));
-window.addEventListener('pagehide',()=> { typingInput.dispose(); world?.dispose(); audio.dispose(); });
+window.addEventListener('pagehide',()=> { appDisposed = true; clearTimeout(typingNoticeTimer); typingInput.dispose(); world?.dispose(); audio.dispose(); });

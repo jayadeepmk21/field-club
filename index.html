@@ -69,7 +69,8 @@
   </script>
 </head>
 <body data-screen="home">
-  <canvas id="world" aria-label="3D countryside horse racing course"></canvas>
+  <img id="course-preview" src="/assets/course-preview.webp" width="638" height="386" alt="A rider and horse on the sunny Willow Park country course" fetchpriority="high" decoding="async" />
+  <canvas id="world" class="hidden" aria-label="3D countryside horse racing course"></canvas>
   <div class="vignette"></div>
   <div id="app">
     <header class="topbar">
@@ -86,7 +87,7 @@
         <noscript><p class="no-script-note">Enable JavaScript and reload this page to play. Field Club is a free typing horse race for up to six riders. Join a public race, host friends with a private room code, or practise solo. Correct letters move your horse; Space starts the next word, and Backspace edits a mistake. Desktop and phone keyboards are supported.</p></noscript>
         <section class="entry-form" aria-label="Enter a race">
           <label class="name-label" for="player-name">YOUR RIDER NAME</label>
-          <div class="entry-name"><input id="player-name" placeholder="What should we call you?" maxlength="18" value="Rider" autocomplete="nickname" /><i data-lucide="arrow-up-right"></i></div>
+          <div class="entry-name"><input id="player-name" placeholder="What should we call you?" maxlength="18" autocomplete="off" /><i data-lucide="arrow-up-right"></i></div>
           <button id="matchmake" class="primary-button"><span>Find a race</span><i data-lucide="arrow-right"></i></button>
           <div class="play-options"><button id="create-room">Host friends <i data-lucide="plus"></i></button><span></span><button id="join-room">Join with a code <i data-lucide="arrow-up-right"></i></button></div>
           <button id="practice" class="practice-button"><span>Just you and the track.</span> Try solo practice <i data-lucide="arrow-right"></i></button>
@@ -120,7 +121,7 @@
       <div id="countdown" class="countdown hidden"><span>AT THE STARTING LINE</span><b>3</b><p>Take a breath. Find your stride.</p></div>
       <div id="finish-banner" class="finish-banner panel hidden"><i data-lucide="flag"></i><div><b>ACROSS THE LINE</b><p>Waiting for the rest of the field.</p></div></div>
       <section id="typing-panel" class="typing-panel panel" aria-label="Typing race">
-        <div class="typing-heading"><span class="eyebrow"><span class="live-dot"></span> FIND YOUR STRIDE</span><span id="caps-lock" class="caps-lock hidden" role="status">Caps Lock</span><span id="typing-hint">Correct letters move your horse. Space starts the next word.</span><button id="leave-race" class="text-button">Leave race <i data-lucide="log-out"></i></button></div>
+        <div class="typing-heading"><span class="eyebrow"><span class="live-dot"></span> <span id="typing-status-message" role="status" aria-live="polite">FIND YOUR STRIDE</span></span><span id="caps-lock" class="caps-lock hidden" role="status">Caps Lock</span><span id="typing-hint">Correct letters move your horse. Space starts the next word.</span><button id="leave-race" class="text-button">Leave race <i data-lucide="log-out"></i></button></div>
         <div id="passage-window" class="passage-window"><div id="passage" class="passage" aria-hidden="true"><span id="typing-caret" class="typing-caret hidden"></span></div></div>
         <p id="accessible-passage" class="sr-only"></p><label class="sr-only" for="race-input">Type each word, then press Space for the next word. Mistakes do not stop typing. Use Backspace to edit, or Control and Backspace to delete a word.</label><input id="race-input" class="capture-input" aria-describedby="accessible-passage" type="text" inputmode="text" enterkeyhint="next" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
         <button id="focus-race" class="focus-race hidden"><i data-lucide="keyboard"></i> Tap or click to type <span>Your keyboard sets the pace</span></button>
@@ -136,7 +137,17 @@
     <dialog id="how-dialog" aria-labelledby="how-title" class="dialog panel"><button class="dialog-close icon-button" aria-label="Close"><i data-lucide="x"></i></button><span class="eyebrow">THE RULES OF THE RIDE</span><h2 id="how-title">All in your stride.</h2><div class="how-step"><b>01</b><div><h3>Find your field</h3><p>Join a public race, host friends, or ride solo. Up to six riders share the start. AI rivals fill quiet public rooms; private hosts can enable them too.</p></div></div><div class="how-step"><b>02</b><div><h3>Let your words lead</h3><p>Everyone starts with the same words. Correct letters move your horse forward. Press Space to move to the next word.</p></div></div><div class="how-step"><b>03</b><div><h3>Keep a steady pace</h3><p>Keep typing through mistakes or edit with Backspace. Missed letters earn no distance; extra words keep the finish within reach. First over the line wins.</p></div></div><button class="primary-button dialog-done">See you at the start <i data-lucide="arrow-right"></i></button></dialog>
     <dialog id="settings-dialog" aria-labelledby="settings-title" class="dialog panel"><button class="dialog-close icon-button" aria-label="Close"><i data-lucide="x"></i></button><span class="eyebrow">A COMFORTABLE RIDE</span><h2 id="settings-title">Your preferences.</h2><label class="setting-row">Visual quality <select id="quality"><option value="high">High</option><option value="low">Performance</option></select></label><label class="setting-row">Game sounds <input id="sound-toggle" type="checkbox" /></label><label class="setting-row sound-volume-row" for="sound-volume">Sound volume <span><input id="sound-volume" type="range" min="0" max="100" step="1" value="65" /><output id="sound-volume-value" for="sound-volume">65%</output></span></label><div class="audio-preview-row"><button class="secondary-button" id="test-sound" type="button"><i data-lucide="volume-2"></i>Test sound</button><p id="audio-status" role="status" aria-live="polite">Click Test sound to start audio.</p></div><p class="settings-note">Hoofbeats follow your horse's pace. Performance mode reduces visual detail. Multiplayer races keep running while this panel is open.</p><button class="primary-button dialog-done">Save & close <i data-lucide="check"></i></button></dialog>
     <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
-    <div id="loading" class="loading-screen"><span class="loading-monogram">F<span>/</span>C</span><div class="loading-track"><span></span></div><p>Opening the paddock…</p></div>
+    <div id="loading" class="loading-screen hidden" data-stage="0" aria-busy="true" aria-labelledby="loading-title">
+      <div class="loading-shell">
+        <div class="loading-header"><span class="loading-brand"><img src="/favicon.svg" width="30" height="30" alt="" /> FIELD <i>/</i> CLUB</span><span>THE TYPING DERBY</span></div>
+        <div class="loading-content">
+          <div class="loading-copy"><span class="eyebrow">A LITTLE FRESH AIR. A LITTLE COMPETITION.</span><h2 id="loading-title">Out of the rush.<br /><em>Into your stride.</em></h2><p id="loading-message" role="status" aria-live="polite">Opening the gates to Willow Park…</p></div>
+          <div class="loading-postcard"><img src="/assets/course-preview.webp" width="638" height="386" alt="" /><span><b>Willow Park</b><small>650 METRES OF POSSIBILITY</small></span><i>01 / THE COUNTRY COURSE</i></div>
+        </div>
+        <ol class="loading-steps" aria-label="Race preparation"><li class="loading-step" data-state="active"><span>01</span><div><b>Open the gates</b><small>YOUR COURSE</small></div><i></i></li><li class="loading-step" data-state="waiting"><span>02</span><div><b>Saddle up</b><small>YOUR RIDER</small></div><i></i></li><li class="loading-step" data-state="waiting"><span>03</span><div><b>Find your place</b><small>YOUR NEXT RACE</small></div><i></i></li></ol>
+        <div class="loading-footer"><span>Good company. A little competition.</span><span>YOUR WORDS WILL TAKE IT FROM HERE.</span></div>
+      </div>
+    </div>
     <div id="graphics-error" class="graphics-error hidden">3D graphics are unavailable. Enable hardware acceleration or try a browser with WebGL support.</div>
   </div>
   <script type="module" src="/client/main.js"></script>
