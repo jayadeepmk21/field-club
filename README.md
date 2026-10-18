@@ -30,7 +30,7 @@ For a repeatable install after the lockfile is present, use `npm ci`.
 
 Use a browser with WebGL. Desktop physical keyboards and phone onscreen keyboards share the same typing rules. On a phone, tap the typing panel after the countdown to open your keyboard. Choose a name, character and riding colour, then enter a room. Type the lowercase words; default races have no punctuation or numbers. Paste and word suggestions do not count. A reconnect preserves your character and word input.
 
-The phone layout follows the visible screen when the keyboard opens, with compact standings and typing controls. Native-input event tests and phone-size browser checks pass; a real Android/iPhone keyboard playtest is still pending.
+The phone layout follows the visible screen when the keyboard opens, with compact standings and typing controls. Native-input event tests and phone-size browser checks pass. The user also confirmed that the keyboard opens and typing works on their phone; the device/browser was not specified.
 
 Incorrect and extra letters appear red without locking the caret. **Space** advances a nonempty word even when it is incomplete or incorrect. **Backspace** edits the current word; from an empty word it can reopen the immediately previous incorrect word. Completed correct words stay committed. **Ctrl+Backspace** (also Alt+Backspace) clears the editable word.
 

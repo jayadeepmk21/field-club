@@ -49,7 +49,7 @@ Browser origins are checked for both polling and WebSocket handshakes. A rejecte
 
 ## Confirm the hosted game
 
-The phone update passed a production build and **87 tests** on 18 October 2026. Hosted multiplayer checks passed on 17 October: backend health, exact-origin acceptance and unlisted-origin rejection, decoded model integrity, a completed private race through WebSocket and polling, input-preserving reconnect, consistent winner, and public matchmaking with two QA clients plus four labelled AI. See [verification evidence](VERIFICATION.md) for scope. These checks used independent protocol clients, not separate physical devices; the phone input update also needs a real-device keyboard check.
+The phone update passed a production build and **87 tests** on 18 October 2026. Hosted multiplayer checks passed on 17 October: backend health, exact-origin acceptance and unlisted-origin rejection, decoded model integrity, a completed private race through WebSocket and polling, input-preserving reconnect, consistent winner, and public matchmaking with two QA clients plus four labelled AI. See [verification evidence](VERIFICATION.md) for scope. The multiplayer checks used independent protocol clients, not separate physical devices. The user subsequently confirmed working keyboard/typing on their phone; the device/browser was not specified.
 
 For a subsequent release, run `npm test` and `npm run build`, then repeat hosted checks:
 

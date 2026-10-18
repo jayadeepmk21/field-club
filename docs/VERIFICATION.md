@@ -4,7 +4,9 @@
 
 The update passed **87 tests** and a production build. Fourteen native-input tests cover single letters, mistakes, Space, Backspace, word deletion, cumulative composition, repeated composition completion, non-cancelable events, input-only fallback, hardware/native duplicate prevention, and rejected paste, suggestions and bulk edits. These exercise the real shared typing rules using event fixtures; they are not physical phone tests.
 
-An isolated browser practice race was checked at 390×844, 390×480, 320×568 and 844×390. The passage and typing panel stayed inside the viewport without horizontal overflow. Nine individual keyboard events advanced exactly two words (`a gentle `) and earned the expected distance. The reduced-height check approximates available keyboard space; it does not open an actual Android/iOS software keyboard. Real-device keyboard behavior remains to be confirmed.
+An isolated browser practice race was checked at 390×844, 390×480, 320×568 and 844×390. The passage and typing panel stayed inside the viewport without horizontal overflow. Nine individual keyboard events advanced exactly two words (`a gentle `) and earned the expected distance. The reduced-height check approximates available keyboard space; it does not open an actual Android/iOS software keyboard.
+
+After the update was published, the user confirmed on 18 October that the keyboard opens and typing works on their phone. This is a user-reported real-device check; the phone/browser was not specified, and it does not establish coverage of every Android/iOS keyboard.
 
 ## Hosted multiplayer checks — 17 October 2026
 
