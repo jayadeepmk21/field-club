@@ -2,7 +2,7 @@
 
 A 3D multiplayer typing horse race set in Willow Park. This Toy Story fan character build offers Woody, Buzz Lightyear, Jessie, Rex, Alien and Bo Peep as rider choices. Type with a flowing word-based input: incorrect letters turn red while you continue, and matching letters earn distance. The server decides finish order.
 
-**Play online:** [field-club.vercel.app](https://field-club.vercel.app). **Source:** [jayadeepmk21/field-club](https://github.com/jayadeepmk21/field-club) (private repository). The website connects to the [Render game server](https://field-club-server.onrender.com); both deploy from GitHub. See [deployment instructions](docs/DEPLOYMENT.md) for configuration and hosting limits. Earlier temporary tunnel URLs are historical.
+**Preferred address:** [fieldclub.devs.surf](https://fieldclub.devs.surf/). The domain is verified in Vercel and serves the website over valid HTTPS; final search-release and multiplayer checks are pending. The previously verified [Vercel address](https://field-club.vercel.app) remains available. **Source:** [jayadeepmk21/field-club](https://github.com/jayadeepmk21/field-club) (private repository). The website connects to the [Render game server](https://field-club-server.onrender.com); both deploy from GitHub. See [deployment instructions](docs/DEPLOYMENT.md) for configuration and hosting limits. Earlier temporary tunnel URLs are historical.
 
 ## Start on Windows
 
@@ -71,6 +71,8 @@ npm run build
 ```
 
 All **87 automated tests** and the production build passed on 18 October 2026, including 14 native-keyboard input tests. Phone-size browser checks covered portrait, reduced-height and landscape gameplay. Hosted multiplayer checks passed on 17 October: two independent QA clients completed a private race through WebSocket and polling, recovered input after a disconnect, and agreed on the winner. Public matchmaking showed both clients plus four labelled AI riders with live progress. These are protocol-client checks, not a six-human or separate-device playtest. Results retain their dates and scope in the [verification guide](docs/VERIFICATION.md).
+
+The 18 October search/sharing update targets the preferred domain with consistent canonical metadata, a screenshot preview, crawler files and structured data. All **90 tests and the production build passed**. The custom domain returned HTTP 200 over valid HTTPS, but the new search files and multiplayer connection still await final hosted checks. [Search setup](docs/SEO.md) separates the launch checklist from Google Search Console verification and indexing, which have not been claimed as complete.
 
 ## Structure
 

@@ -4,11 +4,12 @@ The live release uses **Vercel for the website and assets** and **one Render Doc
 
 | Service | Live address | Configuration |
 | --- | --- | --- |
-| Website | [field-club.vercel.app](https://field-club.vercel.app) | Vite build, `dist/` output |
+| Preferred website | [fieldclub.devs.surf](https://fieldclub.devs.surf/) | Domain verified; HTTP 200 over valid HTTPS; final release checks pending |
+| Vercel website | [field-club.vercel.app](https://field-club.vercel.app) | Previously verified address; Vite build, `dist/` output |
 | Game server | [field-club-server.onrender.com](https://field-club-server.onrender.com) | Free Docker service, Singapore, one instance |
 | Backend health | [API health](https://field-club-server.onrender.com/api/health) | JSON `ok: true` when the server is ready |
 
-The live settings are `VITE_GAME_SERVER_URL=https://field-club-server.onrender.com` on Vercel and `CLIENT_ORIGINS=https://field-club.vercel.app` on Render. Render ignores changes under `docs/**`, `README.md` and `work/**` for automatic builds. Source/configuration changes still deploy normally.
+The website uses `VITE_GAME_SERVER_URL=https://field-club-server.onrender.com`. Render's previously verified origin is `https://field-club.vercel.app`; the custom-domain release must retain it and add `https://fieldclub.devs.surf` to `CLIENT_ORIGINS`, then verify both origins after deployment. That custom-domain backend check is pending. Render ignores changes under `docs/**`, `README.md` and `work/**` for automatic builds. Source/configuration changes still deploy normally.
 
 The game server keeps rooms, matchmaking and authoritative race state in memory. It needs one long-running process with WebSocket and Socket.IO polling support. The Vercel deployment in this repository is a static Vite build; it does not run that process. Moving the current server into an autoscaled Socket.IO service would also require durable shared room state and coordinated ownership.
 
@@ -46,6 +47,16 @@ Do not add `/socket.io/` or another path to `VITE_GAME_SERVER_URL`; Socket.IO us
 | `HOST` | Game server | Defaults to `0.0.0.0` |
 
 Browser origins are checked for both polling and WebSocket handshakes. A rejected origin should be corrected in configuration; do not replace the allowlist with a wildcard.
+
+## Custom-domain and search release — 18 October 2026
+
+The preferred address is `https://fieldclub.devs.surf/`. Domain ownership is verified in Vercel, and the domain returned HTTP 200 over valid HTTPS on 18 October. All **90 tests and the production build passed**. The HTTPS check initially served the previous deployed HTML, so these release checks remain pending:
+
+- Deploy the tested search/sharing files.
+- Verify returned canonical/social metadata, JSON-LD, crawler files and preview/icon images on the preferred domain.
+- Confirm Render accepts both exact website origins and the preferred-domain browser connects to a playable room.
+
+See [search setup](SEO.md) for the full checklist. Google Search Console ownership verification, sitemap submission and indexing are separate owner actions, not completed deployment checks. No redirect from the existing Vercel address is claimed here.
 
 ## Confirm the hosted game
 

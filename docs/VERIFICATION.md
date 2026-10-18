@@ -1,5 +1,17 @@
 # Verify playable behavior
 
+## Custom domain and search release — 18 October 2026
+
+The preferred public address is [fieldclub.devs.surf](https://fieldclub.devs.surf/). Domain ownership is verified in Vercel, and an HTTPS request returned HTTP 200 with a valid certificate on 18 October. All **90 automated tests and the production build passed**. That first HTTPS check served the previous deployed HTML; the final search-release and custom-domain multiplayer checks are **pending**. The previously verified [Vercel address](https://field-club.vercel.app) remains available. This does not change the original URLs or dates of the 17 October measurements below.
+
+The search/sharing changes add a canonical URL, matching social metadata and screenshot preview, linked website/game structured data, icons, `robots.txt` and a sitemap. Pending release checks:
+
+- Publish the tested search release and confirm the preferred domain serves the expected HTML and actual crawler/image files.
+- Check canonical, Open Graph, JSON-LD and sitemap identity agree on `https://fieldclub.devs.surf/` in the deployed response.
+- Verify the backend accepts the preferred and existing Vercel origins, and a browser on the preferred domain can connect and play.
+
+The [search guide](SEO.md) records further checks. No Google Search Console verification, sitemap submission, indexing, ranking or social-provider preview result is claimed as complete.
+
 ## Phone input and layout — 18 October 2026
 
 The update passed **87 tests** and a production build. Fourteen native-input tests cover single letters, mistakes, Space, Backspace, word deletion, cumulative composition, repeated composition completion, non-cancelable events, input-only fallback, hardware/native duplicate prevention, and rejected paste, suggestions and bulk edits. These exercise the real shared typing rules using event fixtures; they are not physical phone tests.
@@ -10,7 +22,7 @@ After the update was published, the user confirmed on 18 October that the keyboa
 
 ## Hosted multiplayer checks — 17 October 2026
 
-The deployed build passed **73 automated tests** and the production build on 17 October 2026: the audio/typing suite's 67 checks plus six deployment network checks. The live website is [field-club.vercel.app](https://field-club.vercel.app), backed by [field-club-server.onrender.com](https://field-club-server.onrender.com). Both deploy from the private [GitHub repository](https://github.com/jayadeepmk21/field-club). Earlier temporary tunnel URLs below are historical/offline.
+The deployed build passed **73 automated tests** and the production build on 17 October 2026: the audio/typing suite's 67 checks plus six deployment network checks. The website tested that day was [field-club.vercel.app](https://field-club.vercel.app), backed by [field-club-server.onrender.com](https://field-club-server.onrender.com). Both deploy from the private [GitHub repository](https://github.com/jayadeepmk21/field-club). Earlier temporary tunnel URLs below are historical/offline.
 
 `work/run/live-deployment-verification.json` records successful checks from **17 October 2026, 12:00–12:02 UTC** against those hosted URLs:
 
